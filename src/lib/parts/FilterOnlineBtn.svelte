@@ -1,27 +1,24 @@
 <script lang="ts">
-	import type { Direction, OnlineStatus } from '$lib/common/types';
-	import RawMdiBroadcast from '~icons/mdi/broadcast';
-
-	type SortBtnProps = {
-		value: OnlineStatus,
-		name: string,
-		status: OnlineStatus,
-	}
+	import type { OnlineStatus } from '$lib/common/types';
 	let {
 		value = $bindable(),
-		name,
 		status,
-	}: SortBtnProps = $props()
-
-	const color = $derived(
-		status === "all" ? '' :
-		(status ==="online" ? 'text-success-600 dark:text-success-400' : 'text-error-500 dark:text-error-400')
-	)
+		name,
+	}: { value: OnlineStatus; status: OnlineStatus; name: string } = $props();
 </script>
 
-<button type="button" aria-pressed={value === status} onclick={() => { if(value !== status) value = status }}>
-	<span class={"flex flex-row items-center " + (value === status ? 'font-bold' : 'opacity-75')}>
-		<RawMdiBroadcast class={'pr-1 ' + color} />
-		{name}
-	</span>
+<button type="button" aria-pressed={value === status} onclick={() => (value = status)}>
+	{#if status !== 'all'}<i class:online={status === 'online'}></i>{/if}{name}
 </button>
+
+<style>
+	i {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: #8496a8;
+	}
+	.online {
+		background: #13a283;
+	}
+</style>

@@ -427,5 +427,20 @@
     "internet": "互联网出口",
     "scope": "规则范围",
     "default": "默认规则"
+  },
+  "console": {
+    "findRoute": "搜索代理节点、地址或子网",
+    "findNode": "搜索名称、地址、用户或标签",
+    "emptyNodes": "暂无可显示的节点。",
+    "emptyRoutes": "暂无可显示的子网代理。",
+    "noEntries": "暂无匹配条目。",
+    "withNodes": "拥有节点的用户",
+    "recent": "最近活跃节点",
+    "onlineShare": "在线率",
+    "approvals": "路由审批情况",
+    "command": "客户端接入命令",
+    "copy": "复制命令",
+    "connection": "API 连接",
+    "preferences": "偏好设置"
   }
 }

@@ -10,33 +10,18 @@
 	import RawMdiRouter from '~icons/mdi/router';
 	import RawMdiSecurity from '~icons/mdi/security';
 	import RawMdiSettings from '~icons/mdi/settings';
-	import RawMdiChartLine from '~icons/mdi/chart-line';
-
-	// import { ApiKeyInfoStore, ApiKeyStore, hasValidApi } from './Stores';
-	import { onMount, type Component } from 'svelte';
+	import type { Component } from 'svelte';
 	import { page } from '$app/state';
 	import { App } from '$lib/States.svelte';
 	import { _ } from 'svelte-i18n';
 
 	type NavigationProps = {
-		labels?: boolean
-	}
+		labels?: boolean;
+	};
 
-	let {
-		labels = true,
-	}: NavigationProps = $props()
+	let { labels = true }: NavigationProps = $props();
 
 	const DrawerStore = getDrawerStore();
-
-	function classesActive(href: string): string {
-		return href === page.route.id ? 'variant-filled-primary' : '';
-	}
-
-	let newPath = $state('');
-
-	function setActivePath(path: string) {
-		newPath = path;
-	}
 
 	type Page = {
 		path: string;
@@ -53,32 +38,67 @@
 		{ path: '/routes', nameKey: 'navigation.routes', logo: RawMdiRouter },
 		{ path: '/acls', nameKey: 'navigation.acls', logo: RawMdiSecurity },
 		{ path: '/settings', nameKey: 'navigation.settings', logo: RawMdiSettings },
-	].filter((p) => p != undefined);
+	];
 
-	const pages = $derived.by(() => App.hasValidApi ? allPages : allPages.slice(-1));
+	const pages = $derived.by(() => (App.hasValidApi ? allPages : allPages.slice(-1)));
 </script>
 
-<nav class="list-nav pt-0">
-	<ul>
-		{#each pages as p}
-			<li>
-				<a
-					href="{base}{p.path}"
-					class={'!rounded-none ' + classesActive(p.path)}
-					onclick={() => {
-						DrawerStore.close();
-						setActivePath(p.path);
-					}}
-				>
-					<span class="flex flex-row items-center text-lg">
-						<p.logo />
-						<!--svelte:component this={p.logo} class="mr-4" /-->
-						{#if labels}
-							<span class="text-sm ml-2">{$_(p.nameKey)}</span>
-						{/if}
-					</span>
-				</a>
-			</li>
-		{/each}
-	</ul>
+<nav aria-label={$_('navigation.title')}>
+	{#each pages as p}
+		{@const active =
+			page.route.id === p.path || (p.path !== '/' && page.route.id?.startsWith(p.path + '/'))}
+		<a
+			href={base + p.path}
+			aria-current={active ? 'page' : undefined}
+			onclick={() => DrawerStore.close()}
+			title={$_(p.nameKey)}
+		>
+			<p.logo />{#if labels}<span>{$_(p.nameKey)}</span>{/if}
+		</a>
+	{/each}
 </nav>
+
+<style>
+	nav {
+		padding: 19px 11px;
+		display: grid;
+		gap: 5px;
+	}
+	a {
+		display: flex;
+		align-items: center;
+		color: var(--subtle);
+		font-size: 19px;
+		gap: 12px;
+		padding: 11px 13px;
+		border-radius: 8px;
+		line-height: 1.45;
+	}
+	a span {
+		font-weight: 550;
+		font-size: 14px;
+	}
+	a:hover {
+		background: var(--soft);
+		color: var(--accent);
+	}
+	a[aria-current='page'] {
+		background: var(--tint);
+		color: var(--accent);
+	}
+	a[aria-current='page'] span {
+		font-weight: 700;
+	}
+	a:last-child:not(:only-child) {
+		margin-top: 13px;
+		position: relative;
+	}
+	a:last-child:not(:only-child)::before {
+		position: absolute;
+		content: '';
+		top: -10px;
+		left: 10px;
+		right: 10px;
+		border-top: 1px solid var(--border);
+	}
+</style>

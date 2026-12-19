@@ -4,76 +4,101 @@
 
 	import RawMdiToggleSwitchOn from '~icons/mdi/toggle-switch';
 	import RawMdiToggleSwitchOff from '~icons/mdi/toggle-switch-off';
-	// import Delete from '$lib/parts/Delete.svelte';
+
 	import { isExpired } from '$lib/common/funcs';
 	import { toastError } from '$lib/common/funcs';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import { _ } from 'svelte-i18n';
 	const toastStore = getToastStore();
-	import { App } from '$lib/States.svelte';
 
 	type NodeRouteProps = {
-		route: string,
-		node: Node,
-		disable?: boolean,
-		loading?: boolean,
-	}
+		route: string;
+		node: Node;
+		disable?: boolean;
+		loading?: boolean;
+	};
 	let {
 		route,
 		node = $bindable(),
 		disable = false,
-		// showDelete = $bindable(false),
+
 		loading = $bindable(false),
-	}: NodeRouteProps = $props()
+	}: NodeRouteProps = $props();
 
 	const approved = $derived(node.approvedRoutes.includes(route));
 	const available = $derived(node.availableRoutes.includes(route));
 	const subnet = $derived(node.subnetRoutes.includes(route));
 
 	// component is disabled
-	const disabled = $derived(disable || loading || !route || (!approved && (!available || isExpired(node.expiry || ''))));
+	const disabled = $derived(
+		disable || loading || !route || (!approved && (!available || isExpired(node.expiry || ''))),
+	);
 </script>
 
-<div class="col-span-6 text-start items-center">
-	{route}
-</div>
-<div class="flex flex-row col-span-6 text-end items-center justify-end">
-	<button
-		type="button"
-		aria-label={route}
-		aria-pressed={approved}
-		{disabled}
-		class="btn {approved
-			? 'text-success-700 dark:text-success-400'
-			: 'text-error-600 dark:text-error-400'} my-0 py-0 mx-0 px-0 text-start text-xl"
-		onclick={async () => {
-			loading = true;
-			try {
-				if (approved) {
-					await disableRoutes(node, route);
-				} else {
-					await enableRoutes(node, route);
-				}
-			} catch (error) {
-				toastError($_('settings.operationFailed'), toastStore, error instanceof Error ? error : undefined);
-			} finally {
-				loading = false;
-			}
-		}}
-	>
-		{#if approved}
-			<RawMdiToggleSwitchOn />
-		{:else}
-			<RawMdiToggleSwitchOff />
-		{/if}
-	</button>
-	<!--
-	{#if showDelete}
-		<Delete
-			func={async () => {
-				await deleteRoute(route);
-			}}
-		/>
+<code>{route}</code>
+<span class:approved={approved && available}>
+	{#if route === '0.0.0.0/0' || route === '::/0'}{$_('topology.exit')} ·
 	{/if}
-	-->
-</div>
+	{!available
+		? $_('topology.withdrawn')
+		: !approved
+			? $_('topology.pending')
+			: subnet && !route.endsWith('/0')
+				? $_('topology.primary')
+				: $_('topology.approved')}
+</span>
+<button
+	type="button"
+	aria-label={route}
+	aria-pressed={approved}
+	{disabled}
+	class:approved
+	class="route-toggle"
+	onclick={async () => {
+		loading = true;
+		try {
+			if (approved) {
+				await disableRoutes(node, route);
+			} else {
+				await enableRoutes(node, route);
+			}
+		} catch (error) {
+			toastError(
+				$_('settings.operationFailed'),
+				toastStore,
+				error instanceof Error ? error : undefined,
+			);
+		} finally {
+			loading = false;
+		}
+	}}
+>
+	{#if approved}
+		<RawMdiToggleSwitchOn />
+	{:else}
+		<RawMdiToggleSwitchOff />
+	{/if}
+</button>
+
+<style>
+	code {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+		color: var(--ink);
+		font-size: 13px;
+	}
+	span {
+		font-size: 12px;
+		color: var(--down);
+	}
+	.approved {
+		color: var(--up);
+	}
+	button {
+		color: var(--subtle);
+		font-size: 24px;
+		display: flex;
+		align-items: center;
+	}
+</style>

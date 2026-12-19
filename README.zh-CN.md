@@ -17,10 +17,11 @@
 ![Headscale 控制中心、三台子网代理、六个通告子网和七台终端](docs/images/topology-zh.png)
 
 <details>
-<summary>查看用户列表、仪表盘、路由审批和英文浅色界面</summary>
+<summary>查看仪表盘、节点、用户和路由审批</summary>
 
+![深色主题仪表盘，显示数据库连接、节点在线率和路由审批情况](docs/images/dashboard-zh.png)
+![节点列表显示 IP、归属、标签和最后活跃时间](docs/images/nodes-zh.png)
 ![用户列表按节点在线情况筛选，标签预授权密钥单独管理](docs/images/users-zh.png)
-![深色主题仪表盘，显示数据库健康状态、节点、路由和密钥统计](docs/images/dashboard-zh.png)
 
 ![三台示例子网路由器的路由审批界面](docs/images/routes-zh.png)
 ![英文浅色主题仪表盘](docs/images/dashboard-en.png)
@@ -145,7 +146,7 @@ HEADSCALE_BIN=/absolute/path/to/headscale npm test -- --run
 | [12 项单元测试](src/index.test.ts) | 密钥存储、接口异常、策略字段保留、路由和到期行为 |
 | [10 项拓扑测试](tests/topology.test.ts) | 路由状态、双栈出口、网段重叠、用户组和规则匹配 |
 | [7 项集成测试](tests/headscale.integration.test.ts) | 真实接口读写、认证审批、密钥过期。未设置 HEADSCALE_BIN 时跳过 |
-| [15 项浏览器回归](tests/browser.mjs) | 首次登录、会话恢复、旧版存储兼容、网络恢复、密钥撤销、只读拓扑交互、用户筛选和排序 |
+| [16 项浏览器回归](tests/browser.mjs) | 首次登录、会话恢复、旧版存储兼容、网络恢复、密钥撤销、只读拓扑交互、筛选、排序、手机操作和主题切换 |
 
 ## 参与贡献与许可证
 

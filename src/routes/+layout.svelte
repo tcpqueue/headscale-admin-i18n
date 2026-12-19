@@ -138,7 +138,7 @@
 	<Modal
 		background="bg-surface-50-900-token"
 	/>
-	<AppShell slotSidebarLeft="bg-surface-50-900-token border-r border-surface-500/30 w-0 lg:w-48" scrollGutter="stable both-edges">
+	<AppShell slotSidebarLeft="bg-surface-50-900-token border-r border-surface-500/30 w-0 lg:w-52" scrollGutter="stable both-edges">
 		<svelte:fragment slot="header">
 			<!-- App Bar -->
 			<AppBar>
@@ -159,23 +159,27 @@
 								</svg>
 							</span>
 						</button>
-						<strong class="text-sm sm:text-lg md:text-xl uppercase truncate">{$isLoading ? 'Headscale-Admin' : $_('app.title')}</strong>
-						<span class="hidden sm:inline text-xs md:text-sm lowercase opacity-50 ml-1 mt-1">API v{version}</span>
-					</div>
+						<span class="identity-mark" aria-hidden="true">
+ <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+ <path d="M5 5v14M19 5v14M5 12h14"/>{#each [5,19] as x}{#each [5,19] as y}<circle cx={x} cy={y} r="2" fill="currentColor"/>{/each}{/each}
+ </svg></span>
+ <strong class="product">{$isLoading ? 'Headscale Admin' : $_('app.title')}</strong>
+ <span class="version hidden sm:inline">API v{version}</span>
+ </div>
 				</svelte:fragment>
 
 				<svelte:fragment slot="trail">
 					<div class="flex items-center gap-2 md:gap-4">
 						<LightSwitch />
 						<a
-							class="btn btn-sm variant-ghost-surface h-8 md:h-auto px-2 md:px-3"
+							class="ui-button github"
 							href="https://github.com/tcpqueue/headscale-admin-i18n"
 							target="_blank"
 							rel="noreferrer"
 							title="GitHub"
 						>
 							<RawMdiGithub />
-							<span class="hidden md:inline ml-2">{$isLoading ? 'GitHub' : $_('app.github')}</span>
+							<span class="hidden md:inline">{$isLoading ? 'GitHub' : $_('app.github')}</span>
 						</a>
 					</div>
 				</svelte:fragment>
@@ -184,10 +188,18 @@
 		<svelte:fragment slot="sidebarLeft">
 			<Navigation />
 		</svelte:fragment>
-		<div class="px-2 h-full">
+		<div class="h-full">
 			{#if App.hasValidApi || $page.url.pathname.includes('/settings')}
 				{@render children()}
 			{/if}
 		</div>
 	</AppShell>
 {/if}
+<style>
+.identity-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;color:white;background:var(--action);margin-right:11px}
+.product{font-size:18px;letter-spacing:-.03em;color:var(--ink);font-weight:700}
+.version{font-size:11px;font-variant-numeric:tabular-nums;color:var(--subtle);background:var(--soft);border:1px solid var(--border);border-radius:6px;padding:3px 7px;margin-left:13px}
+.github{min-height:34px;color:var(--ink)}
+@media(max-width:600px){.product{font-size:15px}.identity-mark{width:29px;height:29px;margin-right:7px}.github{padding:6px}}
+@media(max-width:370px){.identity-mark{display:none}}
+</style>

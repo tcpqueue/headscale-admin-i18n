@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { xxHash32 } from 'js-xxhash';
+
 	import { type User, getUserDisplay } from '$lib/common/types';
 	import { dateToStr, openDrawer } from '$lib/common/funcs';
 	import { getDrawerStore } from '@skeletonlabs/skeleton';
@@ -15,10 +15,7 @@
 	let { user = $bindable(), counts }: UserTileCardProps = $props();
 
 	const drawerStore = getDrawerStore();
-	const color = $derived(
-		(xxHash32(user.id + ':' + user.name, 0xbeefbabe) & 0xff_ff_ff).toString(16).padStart(6, '0'),
-	);
-</script>
+	</script>
 
 <CardTileContainer onclick={(_) => openDrawer(drawerStore, 'userDrawer-' + user.id, user)}>
 	<div class="flex justify-between items-center mb-4 mt-2">
@@ -44,5 +41,4 @@
 				: $_('users.noNodes')}
 		</div>
 	</div>
-	<hr style="background-color: #{color}" class="w-full h-0.5 mx-auto my-4 border-0 rounded" />
 </CardTileContainer>

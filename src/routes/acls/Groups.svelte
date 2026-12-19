@@ -58,19 +58,19 @@
 
 <CardListPage>
 	<div class="mb-2">
-		<div class="flex flex-row space-x-2">
-			<button disabled={loading} class="btn-icon rounded-md variant-filled-success disabled:opacity-50 w-8 text-xl" onclick={() => { 
+		<div class="action-row">
+			<button disabled={loading} class="ui-button primary" onclick={() => {
 				saveConfig(acl, ToastStore, {setLoadingTrue: () => { loading = true}, setLoadingFalse: ()=> { loading = false }})
 			}}>
-				<RawMdiSave />
+				<RawMdiSave />{$_('acls.saveConfig')}
 			</button>
-			<button class="btn-sm rounded-md variant-filled-success" onclick={toggleShowCreateGroup}>
+			<button class="ui-button" onclick={toggleShowCreateGroup}>
 				{$_('acls.createGroup')}
 			</button>
 		</div>
 		{#if showCreateGroup}
 			<NewItem
-				title="Group"
+				title={$_('acls.groups')}
 				disabled={loading}
 				bind:name={newGroupName}
 				submit={newGroup}
@@ -83,13 +83,13 @@
 			autocomplete="off"
 			type="text"
 			class="input rounded-md text-sm mb-0"
-			placeholder="Filter Groups..."
+			placeholder={$_('common.search')} aria-label={$_('acls.groups')}
 			bind:value={groupsFilterString}
 		/>
 	</div>
 	<Accordion autocollapse={false}>
 	{#each filteredGroups as groupName}
 		<GroupListCard bind:acl groupName={groupName} open />
-	{/each}
+	{:else}<p class="ui-empty">{$_('console.noEntries')}</p>{/each}
 	</Accordion>
 </CardListPage>

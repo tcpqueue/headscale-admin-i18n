@@ -79,7 +79,7 @@ async function test(browser, scenario) {
 			if (revoked || request.headers().authorization !== 'Bearer ' + key) {
 				return route.fulfill({ status: 401, json: { message: 'Unauthorized' } });
 			}
-			if (scenario === 'topology' || scenario === 'users') {
+			if (['topology', 'users', 'console'].includes(scenario)) {
 				if (request.method() !== 'GET') writes.push(path);
 				if (path === '/api/v1/user')
 					return route.fulfill({ json: { users: scenario === 'users' ? users : [user] } });
@@ -226,18 +226,76 @@ async function test(browser, scenario) {
 		await nav.click();
 		const summaries = page.locator('.accordion-summary');
 		await summaries.first().waitFor();
-		await page.getByRole('button', { name: '最后活跃' }).click();
+		await page.getByRole('button', { name: '最后活跃', exact: true }).click();
 		assert.deepEqual(await summaries.locator('.font-bold').allTextContents(), [
 			'sleep',
 			'desktop',
 			'edge',
 		]);
-		await page.getByRole('button', { name: '最后活跃' }).click();
+		await page.getByRole('button', { name: '最后活跃', exact: true }).click();
 		assert.deepEqual(await summaries.locator('.font-bold').allTextContents(), [
 			'desktop',
 			'sleep',
 			'edge',
 		]);
+		assert.deepEqual(writes, []);
+	}
+	if (scenario === 'console') {
+		const visit = async (path) => {
+			await page.goto(origin + '/admin/' + path + '/');
+			await nav.waitFor();
+		};
+		const checkLayout = async () => {
+			const result = await page.evaluate(() => [
+				getComputedStyle(document.body).backgroundImage,
+				document.querySelector('#page').scrollWidth <=
+					document.querySelector('#page').clientWidth + 1,
+			]);
+			assert.deepEqual(result, ['none', true]);
+		};
+		await page.locator('.availability-chart').waitFor();
+		await checkLayout();
+		await visit('nodes');
+		const search = page.getByRole('searchbox');
+		await search.fill('100.64.0.2');
+		const list = page.locator('.inventory-item');
+		assert.equal(await list.count(), 1);
+		await search.fill('');
+		await page.locator('.tags-row button').first().click();
+		assert.equal(await list.count(), 1);
+		await page.locator('.tags-row button').first().click();
+		assert.equal(await list.count(), 2);
+		await page.getByText('批量操作', { exact: true }).click();
+		await page.locator('.node-row input[type=checkbox]').first().check();
+		await page.getByText('批量操作', { exact: true }).click();
+		await page.setViewportSize({ width: 390, height: 844 });
+		await visit('routes');
+		await search.fill('10.80.0.0/16');
+		await page.locator('.route-entry').first().waitFor();
+		assert.equal(await page.locator('.route-entry').count(), 2);
+		await checkLayout();
+		await visit('deploy');
+		const command = page.locator('.command code');
+		const qr = page.locator('.options input[type=checkbox]').nth(1);
+		await qr.check();
+		assert.match(await command.innerText(), /--qr/);
+		await checkLayout();
+		await visit('acls');
+		await page.locator('.policy-nav button').last().click();
+		await page.locator('pre').first().waitFor();
+		await checkLayout();
+		await visit('settings');
+		await page.locator('.api-keys .accordion-control').click();
+		await page.locator('.key-table td').first().waitFor();
+		assert.equal(await page.locator('.key-table td').nth(1).innerText(), '—');
+		assert.equal(
+			await page
+				.locator('.key-table')
+				.evaluate((table) => table.getBoundingClientRect().right <= innerWidth),
+			true,
+		);
+		await page.locator('#theme-selector').selectOption('modern');
+		await checkLayout();
 		assert.deepEqual(writes, []);
 	}
 	if (scenario === 'revoked') {
@@ -275,6 +333,7 @@ try {
 		'first-language',
 		'topology',
 		'users',
+		'console',
 	]) {
 		await test(browser, scenario);
 	}

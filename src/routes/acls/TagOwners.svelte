@@ -53,19 +53,19 @@
 
 <CardListPage>
 	<div class="mb-2">
-		<div class="flex flex-row space-x-2">
-			<button disabled={loading} class="btn-icon rounded-md variant-filled-success disabled:opacity-50 w-8 text-xl" onclick={() => { 
+		<div class="action-row">
+			<button disabled={loading} class="ui-button primary" onclick={() => {
 				saveConfig(acl, ToastStore, {setLoadingTrue: () => { loading = true}, setLoadingFalse: ()=> { loading = false }})
 			}}>
-				<RawMdiSave />
+				<RawMdiSave />{$_('acls.saveConfig')}
 			</button>
-			<button class="btn-sm rounded-md variant-filled-success" onclick={toggleShowCreateTag}>
+			<button class="ui-button" onclick={toggleShowCreateTag}>
 				{$_('acls.createTag')}
 			</button>
 		</div>
 		{#if showCreateTag}
 			<NewItem
-				title="Tag"
+				title={$_('acls.tagOwners')}
 				disabled={loading}
 				bind:name={newTagName}
 				submit={() => {
@@ -80,13 +80,13 @@
 			autocomplete="off"
 			type="text"
 			class="input rounded-md text-sm mb-0"
-			placeholder="Filter Tags..."
+			placeholder={$_('common.search')} aria-label={$_('acls.tagOwners')}
 			bind:value={tagsFilter}
 		/>
 	</div>
 	<Accordion autocollapse={false}>
 	{#each filteredTags as tag}
 		<TagOwnerListCard bind:acl tagName={tag} />
-	{/each}
+	{:else}<p class="ui-empty">{$_('console.noEntries')}</p>{/each}
 	</Accordion>
 </CardListPage>

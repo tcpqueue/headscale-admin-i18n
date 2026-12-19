@@ -12,7 +12,7 @@
 </script>
 
 <Drawer
-	bgDrawer="bg-surface-50-900-token"
+	bgDrawer="admin-drawer"
 	bgBackdrop="bg-surface-backdrop-token"
 >
 	<div class="px-4 lg:px-8 pt-4">

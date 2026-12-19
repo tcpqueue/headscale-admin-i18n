@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { xxHash32 } from 'js-xxhash';
+
 	import type { Node } from '$lib/common/types';
 	import { onMount } from 'svelte';
 	import {
@@ -13,7 +13,7 @@
 	import CardTileEntry from '../CardTileEntry.svelte';
 	import OnlineNodeIndicator from '$lib/parts/OnlineNodeIndicator.svelte';
 	import OnlineUserIndicator from '$lib/parts/OnlineUserIndicator.svelte';
-	import { App } from '$lib/States.svelte';
+
 	import { _ } from 'svelte-i18n';
 
 	type NodeTileCardProps = {
@@ -23,7 +23,7 @@
 		onToggleSelect?: (nodeId: string) => void,
 	}
 
-	let { 
+	let {
 		node = $bindable(),
 		selectable = false,
 		selected = false,
@@ -33,17 +33,11 @@
 	let lastSeen = $state(getTimeDifferenceMessage(getTime(node.lastSeen)));
 	const routeCount = $derived(node.availableRoutes.length);
 	const drawerStore = getDrawerStore();
-	
+
 	function handleCheckboxClick(event: Event) {
 		event.stopPropagation();
 		onToggleSelect(node.id);
 	}
-
-	let color = $derived(
-		(xxHash32(node.id + ':' + node.givenName, 0xbeefbabe) & 0xff_ff_ff)
-		.toString(16)
-		.padStart(6, '0')
-	);
 
 	onMount(() => {
 		const lastSeenInterval = setInterval(() => {
@@ -58,16 +52,16 @@
 
 <CardTileContainer onclick={(_) => openDrawer(drawerStore, 'nodeDrawer-' + node.id, node)} classes={selected ? 'ring-2 ring-primary-500' : ''}>
 	{#if selectable}
-		<div class="absolute top-2 left-2 z-10">
+		<div class="absolute top-5 left-3 z-10">
 			<input
 				type="checkbox"
-				checked={selected}
+				aria-label={node.givenName || node.name} checked={selected}
 				onclick={handleCheckboxClick}
 				class="checkbox"
 			/>
 		</div>
 	{/if}
-	<div class="flex justify-between items-center mb-4 mt-2">
+	<div class="flex justify-between items-center mb-4 mt-2" class:pl-6={selectable}>
 		<div class="flex items-center">
 			<OnlineNodeIndicator bind:node />
 			<span class="ml-2 text-lg font-semibold">{$_('common.id')}: {node.id}</span>
@@ -115,5 +109,4 @@
 			{/if}
 		</div>
 	</CardTileEntry>
-	<hr style="background-color: #{color}" class="w-full h-0.5 mx-auto my-4 border-0 rounded" />
 </CardTileContainer>

@@ -6,13 +6,13 @@
 	import RouteTileCard from '$lib/cards/route/RouteTileCard.svelte';
 	import ExportModal from '$lib/parts/ExportModal.svelte';
 	import Page from '$lib/page/Page.svelte';
-	import SortBtn from '$lib/parts/SortBtn.svelte';
+	import InventoryToolbar from '$lib/page/InventoryToolbar.svelte';
 	import type { OnlineStatus, Direction } from '$lib/common/types';
 	import { getSortedFilteredNodes } from '$lib/common/funcs';
 	import { App } from '$lib/States.svelte';
-	import FilterOnlineBtn from '$lib/parts/FilterOnlineBtn.svelte';
+
 	import { _ } from 'svelte-i18n';
-	
+
 	// icons
 	import RawMdiDownload from '~icons/mdi/download';
 
@@ -28,56 +28,55 @@
 	const Inner = $derived(App.layoutRoute.value === 'list' ? RouteListCard : RouteTileCard);
 
 	const nodesSortedFiltered = $derived(
-		getSortedFilteredNodes(App.nodes.value, filterString, sortMethod, sortDirection, filterOnlineStatus, true)
-	)
-
-	function toggle(method: string) {
-		if (method != sortMethod) {
-			sortMethod = method;
-			sortDirection = 'up';
-		} else {
-			sortDirection = sortDirection === 'up' ? 'down' : 'up';
-		}
-	}
+		getSortedFilteredNodes(
+			App.nodes.value,
+			filterString,
+			sortMethod,
+			sortDirection,
+			filterOnlineStatus,
+			true,
+		),
+	);
 </script>
 
 <Page>
-	<PageHeader title={$_('navigation.routes')} layout={App.layoutRoute} bind:filterString buttonText={""}>
-		{#snippet button()}
-			x
-		{/snippet}
+	<PageHeader title={$_('navigation.routes')} count={nodesSortedFiltered.length}>
+		<button type="button" class="ui-button" onclick={() => (showExport = true)}
+			><RawMdiDownload />{$_('common.export')}</button
+		>
 	</PageHeader>
 
-	<div class="flex flex-wrap items-center gap-2 mb-4">
-		<div
-			class="btn-group px-0 mx-0 py-0 my-0 rounded-md variant-ghost-secondary [&>*+*]:border-primary-500"
-		>
-			<SortBtn bind:value={sortMethod} direction={sortDirection} field="id" name={$_('common.id')} {toggle} />
-			<SortBtn bind:value={sortMethod} direction={sortDirection} field="name" name={$_('common.name')} {toggle} />
-		</div>
-		<div
-			class="btn-group px-0 mx-0 py-0 my-0 rounded-md variant-ghost-secondary [&>*+*]:border-primary-500"
-		>
-			<FilterOnlineBtn bind:value={filterOnlineStatus} status="all" name={$_('common.all')} />
-			<FilterOnlineBtn bind:value={filterOnlineStatus} status="online" name={$_('common.online')} />
-			<FilterOnlineBtn bind:value={filterOnlineStatus} status="offline" name={$_('common.offline')} />
-		</div>
-		
-		<button
-			type="button"
-			class="btn btn-sm variant-ghost-primary rounded-md"
-			onclick={() => showExport = true}
-		>
-			<RawMdiDownload class="w-4 h-4 mr-1" />
-			{$_('common.export')}
-		</button>
-	</div>
+	<section class="panel inventory">
+		<InventoryToolbar
+			layout={App.layoutRoute}
+			bind:query={filterString}
+			bind:status={filterOnlineStatus}
+			bind:sort={sortMethod}
+			bind:direction={sortDirection}
+			routes
+		/>
 
-	<Outer>
-		{#each nodesSortedFiltered as node (node.id)}
-			<Inner {node} />
-		{/each}
-	</Outer>
-	
+		{#if !nodesSortedFiltered.length}
+			<div class="ui-empty">
+				{$_('console.emptyRoutes')}
+				{#if filterString || filterOnlineStatus !== 'all'}
+					<button
+						class="ui-button mx-auto mt-3"
+						onclick={() => {
+							filterString = '';
+							filterOnlineStatus = 'all';
+						}}>{$_('users.clear')}</button
+					>
+				{/if}
+			</div>
+		{:else}
+			<Outer>
+				{#each nodesSortedFiltered as node (node.id)}
+					<Inner {node} />
+				{/each}
+			</Outer>
+		{/if}
+	</section>
+
 	<ExportModal bind:show={showExport} />
 </Page>

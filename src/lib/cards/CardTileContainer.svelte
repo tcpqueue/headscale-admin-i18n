@@ -22,7 +22,7 @@
 	);
 </script>
 
-<div class="{classesFinal} mr-4 my-2 overflow-hidden">
+<div class="{classesFinal} relative mr-4 my-2 overflow-hidden tile-box">
 	{#if href}
 		<a {href} class="block w-full h-full px-4 py-3" onclick={onclick} data-sveltekit-preload-data="hover">
 			{@render children()}

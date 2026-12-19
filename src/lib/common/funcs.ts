@@ -177,11 +177,13 @@ export function getTimeDifference(time1: number, time2?: number): TimeDifference
 	};
 }
 
-export function dateToStr(d: Date | string) {
+export function dateToStr(d: Date | string | undefined | null) {
+	if (!d) return '—';
 	if (typeof d === 'string') {
 		d = new Date(d);
 	}
 
+	if (!Number.isFinite(d.getTime())) return '—';
 	if (safeIsZh()) {
 		const year = d.getFullYear();
 		const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -404,31 +406,13 @@ export function getSortedFilteredUsers(
 		a[sortMethod].localeCompare(b[sortMethod], undefined, {numeric:true, sensitivity:'base'}));
 }
 
-export function filterNode(node: Node, filterString: string, onlineStatus: OnlineStatus = "all"): boolean {
-	if ((onlineStatus === "online" && !node.online) || (onlineStatus === "offline" && node.online)) {
-		return false
-	}
-
-	if (filterString === '') {
-		return true;
-	}
-
+export function filterNode(node: Node, filterString: string, onlineStatus: OnlineStatus = 'all'): boolean {
+	if ((onlineStatus === 'online' && !node.online) || (onlineStatus === 'offline' && node.online)) return false;
+	if (!filterString) return true;
 	try {
-		const r = RegExp(filterString);
-		const getTag = (tag: string) => {
-			if (tag.startsWith('tag:')) {
-				return tag.substring(4);
-			}
-			return tag;
-		};
-		return (
-			r.test(node.name) ||
-			r.test(node.givenName) ||
-			node.tags.map(getTag).some((tag) => r.test(tag))
-		);
-	} catch (err) {
-		return true;
-	}
+		const pattern = new RegExp(filterString, 'i');
+		return [node.name,node.givenName,node.user?.name,...node.ipAddresses,...node.tags,...node.availableRoutes,...node.approvedRoutes].some(value=>value && pattern.test(value));
+	} catch {return false}
 }
 
 export function getSortedFilteredNodes(

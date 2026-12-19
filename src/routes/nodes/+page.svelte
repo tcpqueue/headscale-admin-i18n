@@ -9,12 +9,12 @@
 	import BatchOperationsBar from '$lib/parts/BatchOperationsBar.svelte';
 	import Page from '$lib/page/Page.svelte';
 	import type { OnlineStatus, Direction } from '$lib/common/types';
-	import SortBtn from '$lib/parts/SortBtn.svelte';
+	import InventoryToolbar from '$lib/page/InventoryToolbar.svelte';
 	import { getSortedFilteredNodes } from '$lib/common/funcs';
 	import { App } from '$lib/States.svelte';
-	import FilterOnlineBtn from '$lib/parts/FilterOnlineBtn.svelte';
+	import Plus from '~icons/mdi/plus';
 	import { _ } from 'svelte-i18n';
-	
+
 	// icons
 	import RawMdiDownload from '~icons/mdi/download';
 	import RawMdiCheckboxMultipleMarked from '~icons/mdi/checkbox-multiple-marked';
@@ -44,39 +44,36 @@
 	});
 
 	const nodesSortedFiltered = $derived.by(() => {
-		let filtered = getSortedFilteredNodes(App.nodes.value, filterString, sortMethod, sortDirection, filterOnlineStatus);
+		let filtered = getSortedFilteredNodes(
+			App.nodes.value,
+			filterString,
+			sortMethod,
+			sortDirection,
+			filterOnlineStatus,
+		);
 		if (filterTags.length > 0) {
-			filtered = filtered.filter(node => 
-				filterTags.every(ft => node.tags.some(nt => nt === ft))
+			filtered = filtered.filter((node) =>
+				filterTags.every((ft) => node.tags.some((nt) => nt === ft)),
 			);
 		}
 		return filtered;
 	});
 
-	function toggle(method: string) {
-		if (method != sortMethod) {
-			sortMethod = method;
-			sortDirection = 'up';
-		} else {
-			sortDirection = sortDirection === 'up' ? 'down' : 'up';
-		}
-	}
-
 	function toggleTag(tag: string) {
 		if (filterTags.includes(tag)) {
-			filterTags = filterTags.filter(t => t !== tag);
+			filterTags = filterTags.filter((t) => t !== tag);
 		} else {
 			filterTags = [...filterTags, tag];
 		}
 	}
-	
+
 	function toggleBatchMode() {
 		batchMode = !batchMode;
 		if (!batchMode) {
 			selectedNodeIds = new Set();
 		}
 	}
-	
+
 	function toggleNodeSelection(nodeId: string) {
 		const next = new Set(selectedNodeIds);
 		if (next.has(nodeId)) {
@@ -86,102 +83,98 @@
 		}
 		selectedNodeIds = next;
 	}
-	
+
 	function selectAll() {
-		selectedNodeIds = new Set(nodesSortedFiltered.map(n => n.id));
+		selectedNodeIds = new Set(nodesSortedFiltered.map((n) => n.id));
 	}
-	
+
 	function clearSelection() {
 		selectedNodeIds = new Set();
 	}
 </script>
 
 <Page>
-	<PageHeader title={$_('navigation.nodes')} layout={App.layoutNode} bind:show={showCreate} bind:filterString buttonText={$_('common.createNode')}>
-		{#snippet button()}
-			<NodeCreate bind:show={showCreate} />
-		{/snippet}
-		<div class="flex flex-wrap gap-2 items-center">
-			{#if allTags.length > 0}
-				<div class="h-8 border-l border-surface-400/50 mx-2 hidden md:block"></div>
-				{#each allTags as tag}
-					<button 
-						class="chip {filterTags.includes(tag) ? 'variant-filled-primary' : 'variant-soft-secondary'} hover:variant-filled-primary transition-colors"
-						onclick={() => toggleTag(tag)}
-					>
-						{#if filterTags.includes(tag)}
-							<span>✓</span>
-						{/if}
-						<span class="text-xs">{tag.replace('tag:', '')}</span>
-					</button>
-				{/each}
-			{/if}
-		</div>
+	<PageHeader title={$_('navigation.nodes')} count={nodesSortedFiltered.length}>
+		<button type="button" class="ui-button" onclick={() => (showExport = true)}
+			><RawMdiDownload />{$_('common.export')}</button
+		>
+		<button
+			type="button"
+			class="ui-button"
+			class:primary={batchMode}
+			aria-pressed={batchMode}
+			onclick={toggleBatchMode}
+			><RawMdiCheckboxMultipleMarked />{$_('common.batchOperations')}</button
+		>
+		<button
+			class="ui-button primary"
+			aria-expanded={showCreate}
+			onclick={() => (showCreate = !showCreate)}><Plus />{$_('common.createNode')}</button
+		>
 	</PageHeader>
-
-	<div class="flex flex-wrap items-center gap-2 mb-4">
-		<div
-			class="btn-group px-0 mx-0 py-0 my-0 rounded-md variant-ghost-secondary [&>*+*]:border-primary-500"
-		>
-			<SortBtn bind:value={sortMethod} direction={sortDirection} field="id" name={$_('common.id')} {toggle} />
-			<SortBtn bind:value={sortMethod} direction={sortDirection} field="name" name={$_('common.name')} {toggle} />
-			<SortBtn bind:value={sortMethod} direction={sortDirection} field="lastSeen" name={$_('common.lastSeen')} {toggle} />
-		</div>
-		<div
-			class="btn-group px-0 mx-0 py-0 my-0 rounded-md variant-ghost-secondary [&>*+*]:border-primary-500"
-		>
-			<FilterOnlineBtn bind:value={filterOnlineStatus} status="all" name={$_('common.all')} />
-			<FilterOnlineBtn bind:value={filterOnlineStatus} status="online" name={$_('common.online')} />
-			<FilterOnlineBtn bind:value={filterOnlineStatus} status="offline" name={$_('common.offline')} />
-		</div>
-		
-		<div class="flex gap-2">
-			<button
-				type="button"
-				class="btn btn-sm variant-ghost-primary rounded-md"
-				onclick={() => showExport = true}
-			>
-				<RawMdiDownload class="w-4 h-4 mr-1" />
-				{$_('common.export')}
-			</button>
-			
-			<button
-				type="button"
-				class="btn btn-sm {batchMode ? 'variant-filled-primary' : 'variant-ghost-secondary'} rounded-md"
-				onclick={toggleBatchMode}
-			>
-				<RawMdiCheckboxMultipleMarked class="w-4 h-4 mr-1" />
-				{$_('common.batchOperations')}
-			</button>
-		</div>
-		
-		{#if batchMode && nodesSortedFiltered.length > 0}
-			<button
-				type="button"
-				class="btn btn-sm variant-soft rounded-md"
-				onclick={selectedNodeIds.size === nodesSortedFiltered.length ? clearSelection : selectAll}
-			>
-				{selectedNodeIds.size === nodesSortedFiltered.length ? $_('common.deselectAll') : $_('common.selectAll')}
-			</button>
+	{#if showCreate}<div class="panel p-4 mb-4"><NodeCreate bind:show={showCreate} /></div>{/if}
+	<section class="panel inventory">
+		<InventoryToolbar
+			layout={App.layoutNode}
+			bind:query={filterString}
+			bind:status={filterOnlineStatus}
+			bind:sort={sortMethod}
+			bind:direction={sortDirection}
+		/>
+		{#if allTags.length || batchMode}
+			<div class="tags-row">
+				{#if allTags.length}<span>{$_('common.tags')}</span>{/if}
+				{#each allTags as tag}
+					<button aria-pressed={filterTags.includes(tag)} onclick={() => toggleTag(tag)}
+						>{tag.replace(/^tag:/, '')}</button
+					>
+				{/each}
+				{#if batchMode && nodesSortedFiltered.length}
+					<button
+						class="ml-auto"
+						onclick={nodesSortedFiltered.every((n) => selectedNodeIds.has(n.id))
+							? clearSelection
+							: selectAll}
+						>{nodesSortedFiltered.every((n) => selectedNodeIds.has(n.id))
+							? $_('common.deselectAll')
+							: $_('common.selectAll')}</button
+					>
+				{/if}
+			</div>
 		{/if}
-	</div>
+		{#if !nodesSortedFiltered.length}
+			<div class="ui-empty">
+				{$_('console.emptyNodes')}
+				{#if filterString || filterOnlineStatus !== 'all' || filterTags.length}
+					<button
+						class="ui-button mx-auto mt-3"
+						onclick={() => {
+							filterString = '';
+							filterOnlineStatus = 'all';
+							filterTags = [];
+						}}>{$_('users.clear')}</button
+					>
+				{/if}
+			</div>
+		{:else}
+			<Outer>
+				{#each nodesSortedFiltered as node (node.id)}
+					<Inner
+						{node}
+						selectable={batchMode}
+						selected={selectedNodeIds.has(node.id)}
+						onToggleSelect={toggleNodeSelection}
+					/>
+				{/each}
+			</Outer>
+		{/if}
+	</section>
 
-	<Outer>
-		{#each nodesSortedFiltered as node (node.id)}
-			<Inner 
-				{node} 
-				selectable={batchMode}
-				selected={selectedNodeIds.has(node.id)}
-				onToggleSelect={toggleNodeSelection}
-			/>
-		{/each}
-	</Outer>
-	
-	<BatchOperationsBar 
+	<BatchOperationsBar
 		selectedNodes={selectedNodeIds}
 		allNodes={App.nodes.value}
 		onClearSelection={clearSelection}
 	/>
-	
+
 	<ExportModal bind:show={showExport} />
 </Page>

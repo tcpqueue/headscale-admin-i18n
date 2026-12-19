@@ -142,32 +142,7 @@
 <ExportModal bind:show={showExport} />
 
 <style>
-	main {
-		--ink: #17334d;
-		--subtle: #53697e;
-		--paper: #fff;
-		--border: #d5e1eb;
-		--soft: #f6f9fc;
-		--tint: #e1f1ff;
-		--accent: #09638d;
-		--up: #067663;
-		--down: #a44a13;
-		max-width: 1550px;
-		margin: auto;
-		padding: 20px 14px;
-		color: var(--ink);
-	}
-	:global(.dark) main {
-		--ink: #e2eefa;
-		--subtle: #aac1d5;
-		--paper: #142538;
-		--border: #344d65;
-		--soft: #102031;
-		--tint: #183e5b;
-		--accent: #82d9ff;
-		--up: #5eead4;
-		--down: #fcb970;
-	}
+	main {max-width:1550px;margin:auto;padding:20px 14px;color:var(--ink)}
 	header,
 	h1,
 	button,
@@ -215,9 +190,9 @@
 		filter: brightness(0.94);
 	}
 	button.primary {
-		background: #096b9c;
+		background: var(--action);
 		color: white;
-		border-color: #096b9c;
+		border-color: var(--action);
 	}
 	section,
 	.keys,

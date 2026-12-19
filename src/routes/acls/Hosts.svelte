@@ -63,19 +63,19 @@
 
 <CardListPage>
 	<div class="mb-2">
-		<div class="flex flex-row space-x-2">
-			<button disabled={loading} class="btn-icon rounded-md variant-filled-success disabled:opacity-50 w-8 text-xl" onclick={() => { 
+		<div class="action-row">
+			<button disabled={loading} class="ui-button primary" onclick={() => {
 				saveConfig(acl, ToastStore, {setLoadingTrue: () => { loading = true}, setLoadingFalse: ()=> { loading = false }})
 			}}>
-				<RawMdiSave />
+				<RawMdiSave />{$_('acls.saveConfig')}
 			</button>
-			<button class="btn-sm rounded-md variant-filled-success" onclick={toggleShowCreateHost}>
+			<button class="ui-button" onclick={toggleShowCreateHost}>
 				{$_('acls.createHost')}
 			</button>
 		</div>
 		{#if showCreateHost}
 			<NewItem
-				title="Host"
+				title={$_('acls.hosts')}
 				disabled={loading}
 				bind:name={newHostName}
 				bind:value={newHostCIDR}
@@ -91,12 +91,12 @@
 			autocomplete="off"
 			type="text"
 			class="input rounded-md text-sm mb-0"
-			placeholder="Filter Hosts..."
+			placeholder={$_('common.search')} aria-label={$_('acls.hosts')}
 			bind:value={hostsFilter}
 		/>
 	</div>
 	<!--{#each filteredHosts.sort(([k1], [k2]) => k1.localeCompare(k2)) as [k, v]}-->
 	{#each filteredHosts as [hostName, hostCIDR]}
 		<HostListCard bind:acl {hostName} {hostCIDR} {userNames} />
-	{/each}
+	{:else}<p class="ui-empty">{$_('console.noEntries')}</p>{/each}
 </CardListPage>

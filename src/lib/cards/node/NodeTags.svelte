@@ -133,7 +133,7 @@
 <div class="space-y-4">
 	<CardListEntry top title={$_('cards.tags')}>
 		<InputChip
-			name="tags-node-{node.id}"
+			name="tags-node-{node.id}" placeholder={$_('common.enterTags')}
 			bind:value={tags}
 			{disabled}
 			validation={isValidTag}

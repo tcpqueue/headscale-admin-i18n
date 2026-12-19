@@ -137,15 +137,12 @@
 
 <style>
 	main {
-		--ink: #17334d;
 		--muted: #52677a;
-		--paper: #fff;
 		--canvas: #f8fbfe;
 		--frost: #f8fbfeed;
 		--pale: #e6f4ff;
 		--edge: #d7e3ee;
 		--wire: #6199c8;
-		--accent: #0369a1;
 		--line: #15998e;
 		--green: #10b981;
 		--good: #08766b;
@@ -153,19 +150,16 @@
 		--dot: #dce7f1;
 		padding: 18px 14px;
 		color: var(--ink);
-		max-width: 2200px;
+		max-width: 1550px;
 		margin: auto;
 	}
 	:global(.dark) main {
-		--ink: #e3edf7;
 		--muted: #adc1d3;
-		--paper: #142538;
 		--canvas: #0e1c2c;
 		--frost: #0e1c2ced;
 		--pale: #163b57;
 		--edge: #304961;
 		--wire: #558dbb;
-		--accent: #7dd3fc;
 		--line: #2ab8a4;
 		--green: #34d399;
 		--good: #5eead4;
@@ -271,7 +265,7 @@
 	}
 	.switch button[aria-pressed='true'] {
 		color: white;
-		background: #096b9c;
+		background: var(--action);
 		box-shadow: 0 1px 3px #0c4a6e24;
 	}
 	.toolbar label {

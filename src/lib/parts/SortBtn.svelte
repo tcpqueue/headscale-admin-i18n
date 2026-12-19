@@ -1,25 +1,20 @@
 <script lang="ts">
 	import type { Direction } from '$lib/common/types';
-	import RawMdiArrowUpThin from '~icons/mdi/arrow-up-thin';
-	import RawMdiArrowDownThin from '~icons/mdi/arrow-down-thin';
-
-	type SortBtnProps = {
+	let {
+		value,
+		direction,
+		name,
+		field,
+		toggle,
+	}: {
 		value: string;
+		direction: Direction;
 		name: string;
 		field: 'id' | 'name' | 'lastSeen';
-		direction: Direction;
-		toggle: (_: string) => void;
-	};
-	let { value = $bindable(), name, field, direction, toggle }: SortBtnProps = $props();
+		toggle: (field: string) => void;
+	} = $props();
 </script>
 
 <button type="button" aria-pressed={value === field} onclick={() => toggle(field)}>
-	<span class={value === field ? '' : 'invisible'}>
-		{#if direction === 'up'}
-			<RawMdiArrowUpThin />
-		{:else}
-			<RawMdiArrowDownThin />
-		{/if}
-	</span>
-	{name}
+	{name}{#if value === field}<span aria-hidden="true">{direction === 'up' ? '↑' : '↓'}</span>{/if}
 </button>

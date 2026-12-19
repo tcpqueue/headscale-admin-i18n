@@ -8,7 +8,7 @@
 	import { toastError, toastSuccess } from "$lib/common/funcs";
 	import { _ } from 'svelte-i18n';
 	import { CodeBlock, /*getModalStore,*/ getToastStore, modeCurrent, type ModalSettings } from "@skeletonlabs/skeleton";
-    
+
 	// import LoaderModal from "$lib/parts/LoaderModal.svelte";
     import JWCC from 'json5'
 	import { onMount } from "svelte";
@@ -84,7 +84,7 @@
 </script>
 
 <CardListPage>
-	<div class="mb-2">
+	<div class="action-row mb-4">
 		<button class="btn-sm rounded-md variant-soft-primary disabled:opacity-50" disabled={loading} onclick={async () => {
 			loading = true
 			try {
@@ -96,23 +96,23 @@
 				loading = false
 			}
 		}}>{$_('acls.check')}</button>
-		<button disabled={loading || editing} class="btn-sm rounded-md variant-filled-success disabled:opacity-50 w-32" onclick={() => { 
+		<button disabled={loading || editing} class="btn-sm rounded-md variant-filled-success disabled:opacity-50 " onclick={() => {
             saveConfig(acl, ToastStore, {setLoadingTrue: () => { loading = true}, setLoadingFalse: ()=> { loading = false }})
         }}>
 			{$_('acls.saveConfig')}
 		</button>
-		<button disabled={loading || editing} class="btn-sm rounded-md variant-filled-secondary disabled:opacity-50 w-32" onclick={() => { loadConfig() }}>
+		<button disabled={loading || editing} class="btn-sm rounded-md variant-soft-secondary disabled:opacity-50 " onclick={() => { loadConfig() }}>
 			{$_('acls.loadConfig')}
 		</button>
-		<button 
+		<button
             disabled={loading}
-            class="btn-sm rounded-md variant-filled-warning w-32 disabled:opacity-50"
+            class="btn-sm rounded-md variant-soft-primary  disabled:opacity-50"
             onclick={() => {
                 if(editing){
                     applyConfig(aclEditJSON)
                 } else {
-                    aclEditJSON.text = acl.JSON(2); 
-                    editing = true; 
+                    aclEditJSON.text = acl.JSON(2);
+                    editing = true;
                 }
             }}
         >
@@ -123,11 +123,11 @@
             {/if}
 		</button>
         {#if editing}
-            <button disabled={loading} class="btn-sm rounded-md variant-filled-error disabled:opacity-50 w-32" onclick={() => { editing = false }}>
+            <button disabled={loading} class="btn-sm rounded-md variant-filled-error disabled:opacity-50 " onclick={() => { editing = false }}>
                 {$_('acls.cancelEditing')}
             </button>
         {:else}
-            <button disabled={loading || editing} class="btn-sm rounded-md variant-filled-error disabled:opacity-50 w-32" onclick={() => { resetConfig() }}>
+            <button disabled={loading || editing} class="btn-sm rounded-md variant-filled-error disabled:opacity-50 " onclick={() => { resetConfig() }}>
                 {$_('acls.resetConfig')}
             </button>
         {/if}

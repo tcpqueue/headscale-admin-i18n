@@ -17,10 +17,11 @@ Map devices, trace ACLs, manage users, approve subnet routes and validate access
 ![Headscale control plane, three subnet routers, six advertised subnets and seven clients](docs/images/topology-en.png)
 
 <details>
-<summary>Users, dashboard, route approvals and the Chinese dark theme</summary>
+<summary>Dashboard, devices, users and route approvals</summary>
 
-![Users grouped by node availability with tag-only keys kept separate](docs/images/users-en.png)
-![Dashboard showing health, nodes, routes and credentials](docs/images/dashboard-en.png)
+![Dashboard with health, node availability and route approvals](docs/images/dashboard-en.png)
+![Node inventory with owner, address, tags and last activity](docs/images/nodes-en.png)
+![Users with online node counts and separate tag-only keys](docs/images/users-en.png)
 
 ![Route approvals for three example subnet routers](docs/images/routes-en.png)
 ![Simplified Chinese dashboard in dark mode](docs/images/dashboard-zh.png)
@@ -145,7 +146,7 @@ HEADSCALE_BIN=/absolute/path/to/headscale npm test -- --run
 | [12 unit tests](src/index.test.ts) | Credential storage, API errors, policy round trips, route and expiry behavior |
 | [10 topology tests](tests/topology.test.ts) | Route states, dual-stack exits, overlapping prefixes, group membership and rule matching |
 | [7 integration tests](tests/headscale.integration.test.ts) | Real API reads and writes, including auth decisions and key expiry. Skipped unless HEADSCALE_BIN is set. |
-| [15 browser scenarios](tests/browser.mjs) | First login, saved sessions, legacy storage, connectivity recovery, revocation, read-only topology, user filters and sorting |
+| [16 browser scenarios](tests/browser.mjs) | First login, saved sessions, legacy storage, connectivity recovery, revocation, read-only topology, filters, sorting, mobile controls and theme switching |
 
 ## Contributing and license
 

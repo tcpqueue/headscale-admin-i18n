@@ -427,5 +427,20 @@
     "internet": "Internet via exit node",
     "scope": "Rule scope",
     "default": "Default"
+  },
+  "console": {
+    "findRoute": "Router, address or subnet",
+    "findNode": "Name, address, owner or tag",
+    "emptyNodes": "No nodes to display.",
+    "emptyRoutes": "No subnet routers to display.",
+    "noEntries": "No matching entries.",
+    "withNodes": "With devices",
+    "recent": "Recently active nodes",
+    "onlineShare": "Online",
+    "approvals": "Route approvals",
+    "command": "Client command",
+    "copy": "Copy command",
+    "connection": "API connection",
+    "preferences": "Preferences"
   }
 }

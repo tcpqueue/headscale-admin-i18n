@@ -1,18 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { fade } from 'svelte/transition';
-
 	type PageProps = {
-		classes?: string,
-		children: Snippet,
-	}
-	let { classes = '', children }: PageProps = $props()
-
-	const time = 150;
-	const optsIn = { delay: time, duration: time };
-	const optsOut = { duration: time };
+		classes?: string;
+		children: Snippet;
+	};
+	let { classes = '', children }: PageProps = $props();
 </script>
 
-<div in:fade={optsIn} out:fade={optsOut} class={classes}>
+<div class={'console-page ' + classes}>
 	{@render children()}
 </div>

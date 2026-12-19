@@ -62,13 +62,13 @@
 
 <CardListPage>
 	<div class="mb-2">
-		<div class="flex flex-row space-x-2">
-			<button disabled={loading} class="btn-icon rounded-md variant-filled-success disabled:opacity-50 w-8 text-xl" onclick={() => { 
+		<div class="action-row">
+			<button disabled={loading} class="ui-button primary" onclick={() => {
 				saveConfig(acl, ToastStore, {setLoadingTrue: () => { loading = true}, setLoadingFalse: ()=> { loading = false }})
 			}}>
-				<RawMdiSave />
+				<RawMdiSave />{$_('acls.saveConfig')}
 			</button>
-			<button class="btn-sm rounded-md variant-filled-success" onclick={newPolicy}>
+			<button class="ui-button" onclick={newPolicy}>
 				{$_('acls.createPolicy')}
 			</button>
 		</div>
@@ -79,19 +79,19 @@
 			autocomplete="off"
 			type="text"
 			class="input rounded-md text-sm mb-0"
-			placeholder="Filter Policies..."
+			placeholder={$_('common.search')} aria-label={$_('acls.policies')}
 			bind:value={policyFilterString}
 		/>
 	</div>
 	<Accordion autocollapse={false}>
 	{#each filteredPolicies as {idx}}
-		<PolicyListCard 
+		<PolicyListCard
 			bind:acl
 			bind:loading
 			{idx}
 			reorderUp={makeReorderFunc(idx, 'up')}
 			reorderDown={makeReorderFunc(idx, 'down')}
 			/>
-	{/each}
+	{:else}<p class="ui-empty">{$_('console.noEntries')}</p>{/each}
 	</Accordion>
 </CardListPage>
