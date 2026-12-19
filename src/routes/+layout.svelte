@@ -169,7 +169,7 @@
 						<LightSwitch />
 						<a
 							class="btn btn-sm variant-ghost-surface h-8 md:h-auto px-2 md:px-3"
-							href="https://github.com/serein-213/headscale-admin-il18n"
+							href="https://github.com/tcpqueue/headscale-admin-i18n"
 							target="_blank"
 							rel="noreferrer"
 							title="GitHub"
