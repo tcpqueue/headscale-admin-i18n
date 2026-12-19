@@ -146,7 +146,7 @@ HEADSCALE_BIN=/absolute/path/to/headscale npm test -- --run
 | [12 unit tests](src/index.test.ts) | Credential storage, API errors, policy round trips, route and expiry behavior |
 | [10 topology tests](tests/topology.test.ts) | Route states, dual-stack exits, overlapping prefixes, group membership and rule matching |
 | [7 integration tests](tests/headscale.integration.test.ts) | Real API reads and writes, including auth decisions and key expiry. Skipped unless HEADSCALE_BIN is set. |
-| [16 browser scenarios](tests/browser.mjs) | First login, saved sessions, legacy storage, connectivity recovery, revocation, read-only topology, filters, sorting, mobile controls and theme switching |
+| [17 browser scenarios](tests/browser.mjs) | First login, saved sessions, legacy storage, connectivity recovery, revocation, read-only topology, filters, sorting, pre-auth key layout and copying, mobile controls and theme switching |
 
 ## Contributing and license
 

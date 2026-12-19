@@ -58,13 +58,12 @@ const DurationInfinite = new Date(DurationInfiniteString);
 const ExpirationColorFuture = 'text-success-800 dark:text-success-400';
 const ExpirationColorPast = 'text-error-600 dark:text-error-400';
 
-export function isExpired(expiry: string): boolean {
+export function isExpired(expiry: string, now = Date.now()): boolean {
 	const date = new Date(expiry ?? DurationInfiniteString);
-	const now = new Date();
 	if (date.getTime() == DurationInfinite.getTime()) {
 		return false;
 	}
-	return date.getTime() - now.getTime() < 0;
+	return date.getTime() < now;
 }
 
 export function setsEqual<T>(set1: Set<T>, set2: Set<T>): boolean {

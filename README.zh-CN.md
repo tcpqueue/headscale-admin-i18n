@@ -146,7 +146,7 @@ HEADSCALE_BIN=/absolute/path/to/headscale npm test -- --run
 | [12 项单元测试](src/index.test.ts) | 密钥存储、接口异常、策略字段保留、路由和到期行为 |
 | [10 项拓扑测试](tests/topology.test.ts) | 路由状态、双栈出口、网段重叠、用户组和规则匹配 |
 | [7 项集成测试](tests/headscale.integration.test.ts) | 真实接口读写、认证审批、密钥过期。未设置 HEADSCALE_BIN 时跳过 |
-| [16 项浏览器回归](tests/browser.mjs) | 首次登录、会话恢复、旧版存储兼容、网络恢复、密钥撤销、只读拓扑交互、筛选、排序、手机操作和主题切换 |
+| [17 项浏览器回归](tests/browser.mjs) | 首次登录、会话恢复、旧版存储兼容、网络恢复、密钥撤销、只读拓扑交互、筛选、排序、预授权密钥布局和复制、手机操作和主题切换 |
 
 ## 参与贡献与许可证
 

@@ -197,7 +197,11 @@
     "invalid": "Invalid search expression",
     "onlineCount": "{online} of {total} nodes online",
     "keyHint": "Keys for tagged devices, independent of user accounts",
-    "tagKeys": "Tag-only keys"
+    "tagKeys": "Tag-only keys",
+    "copyKey": "Copy pre-auth key",
+    "singleUse": "Single use",
+    "confirmDelete": "Confirm deletion",
+    "confirmExpire": "Confirm expiry"
   },
   "nodes": {
     "title": "Nodes",
@@ -354,6 +358,8 @@
     "reusable": "Reusable",
     "delete": "Delete",
     "hostRenameWarning": "The host '{hostName}' has the same name as a user. Please rename the host.",
+    "deleteUser": "Delete user",
+    "deleteNode": "Delete node",
     "deletedUser": "Deleted user \"{name}\" (ID: {id})",
     "deletedMachine": "Deleted node \"{name}\" ({id})",
     "failedDeleteUser": "Failed to delete user \"{name}\" ({id})",

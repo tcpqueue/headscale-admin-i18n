@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { ItemTypeName, Named } from '$lib/common/types';
-	import { getTypeName, isUser, isNode } from '$lib/common/types';
+	import type { Named } from '$lib/common/types';
+	import { isUser, isNode } from '$lib/common/types';
 
 	import CardListEntry from '../CardListEntry.svelte';
 
@@ -18,14 +18,9 @@
 	let { item = $bindable() }: ItemDeleteProps = $props()
 
 	let show = false;
-	const prefix: ItemTypeName = getTypeName(item);
 
 	const ToastStore = getToastStore();
 	const DrawerStore = getDrawerStore();
-
-	function titleCase(str: string) {
-		return str.toLowerCase().replace(/\b\w/g, (s) => s.toUpperCase());
-	}
 
 	async function deleteItem() {
 		show = false;
@@ -55,6 +50,6 @@
 	}
 </script>
 
-<CardListEntry title={$_('cards.delete') + ' ' + titleCase(prefix) + ':'}>
+<CardListEntry title={isUser(item) ? $_('cards.deleteUser') : $_('cards.deleteNode')}>
 	<Delete func={deleteItem} />
 </CardListEntry>

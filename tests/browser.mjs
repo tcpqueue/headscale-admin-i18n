@@ -24,6 +24,31 @@ async function test(browser, scenario) {
 		provider: '',
 		email: 'ops@example.test',
 	};
+	const expired = {
+		user,
+		id: '7',
+		key: 'hskey-auth-' + 'a'.repeat(16) + '-***',
+		reusable: true,
+		ephemeral: false,
+		used: false,
+		expiration: '2022-01-01T11:00:00Z',
+		createdAt: '2021-05-05T16:00:00Z',
+		aclTags: [],
+	};
+	const active = {
+		...expired,
+		id: '8',
+		key: 'hskey-auth-' + 'b'.repeat(16) + '-***',
+		used: true,
+		expiration: null,
+	};
+	const tagged = {
+		...active,
+		user: null,
+		id: '9',
+		key: 'hskey-auth-' + 'c'.repeat(16) + '-' + 'x'.repeat(64),
+		aclTags: ['tag:edge', 'tag:' + 'a'.repeat(40)],
+	};
 	const users = [
 		user,
 		{ ...user, id: '2', name: 'alice', email: '' },
@@ -79,8 +104,10 @@ async function test(browser, scenario) {
 			if (revoked || request.headers().authorization !== 'Bearer ' + key) {
 				return route.fulfill({ status: 401, json: { message: 'Unauthorized' } });
 			}
-			if (['topology', 'users', 'console'].includes(scenario)) {
+			if (['topology', 'users', 'preauth', 'console'].includes(scenario)) {
 				if (request.method() !== 'GET') writes.push(path);
+				if (scenario === 'preauth' && path === '/api/v1/preauthkey')
+					return route.fulfill({ json: { preAuthKeys: [expired, active, tagged] } });
 				if (path === '/api/v1/user')
 					return route.fulfill({ json: { users: scenario === 'users' ? users : [user] } });
 				if (path === '/api/v1/node') return route.fulfill({ json: { nodes } });
@@ -240,6 +267,53 @@ async function test(browser, scenario) {
 		]);
 		assert.deepEqual(writes, []);
 	}
+	if (scenario === 'preauth') {
+		await page.locator('nav a[href*="/users"]').first().click();
+		const first = page.locator('details.user-row').first();
+		await first.locator('summary').click();
+		const rows = first.locator('.preauth-row');
+		await rows.first().waitFor();
+		assert.deepEqual(await rows.locator('code').allTextContents(), [active.key]);
+		await first.locator('.key-header input[type=checkbox]').uncheck();
+		assert.deepEqual(await rows.locator('code').allTextContents(), [expired.key, active.key]);
+		assert.equal(await rows.locator('.key-value button').count(), 0);
+		const tags = page.locator('details.keys');
+		await tags.locator('summary').click();
+		await tags.locator('code').waitFor();
+		await page.evaluate(() =>
+			Object.defineProperty(navigator, 'clipboard', {
+				value: {
+					writeText: async (text) => {
+						window.copied = text;
+					},
+				},
+			}),
+		);
+		await tags.locator('.key-value button').click();
+		assert.equal(await page.evaluate(() => window.copied), tagged.key);
+		for (const width of [1370, 780, 390, 320]) {
+			await page.setViewportSize({ width, height: 880 });
+			const fits = await page.locator('.preauth-row').evaluateAll((items) =>
+				items.map((row) => {
+					const code = row.querySelector('code');
+					const action = row.querySelector('.key-action');
+					return (
+						row.clientWidth >= row.parentElement.clientWidth - 2 &&
+						row.scrollWidth <= row.clientWidth + 1 &&
+						code.offsetHeight < 36 &&
+						code.offsetWidth > 110 &&
+						action.offsetHeight < 48
+					);
+				}),
+			);
+			assert.deepEqual(fits, [true, true, true], 'pre-auth key layout at ' + width + 'px');
+		}
+		for (const row of [rows.first(), rows.last()]) {
+			await row.locator('.key-action').click();
+			await row.getByRole('button', { name: '取消' }).click();
+		}
+		assert.deepEqual(writes, []);
+	}
 	if (scenario === 'console') {
 		const visit = async (path) => {
 			await page.goto(origin + '/admin/' + path + '/');
@@ -333,6 +407,7 @@ try {
 		'first-language',
 		'topology',
 		'users',
+		'preauth',
 		'console',
 	]) {
 		await test(browser, scenario);

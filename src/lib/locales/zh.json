@@ -197,7 +197,11 @@
     "invalid": "搜索表达式无效",
     "onlineCount": "{online} / {total} 个节点在线",
     "keyHint": "用于按标签注册设备，不归属于任何用户",
-    "tagKeys": "标签预授权密钥"
+    "tagKeys": "标签预授权密钥",
+    "copyKey": "复制预授权密钥",
+    "singleUse": "一次性",
+    "confirmDelete": "确认删除",
+    "confirmExpire": "确认使其过期"
   },
   "nodes": {
     "title": "节点",
@@ -354,6 +358,8 @@
     "reusable": "可重复使用",
     "delete": "删除",
     "hostRenameWarning": "主机 “{hostName}” 与某个用户名重复，请先为该主机重新命名。",
+    "deleteUser": "删除用户",
+    "deleteNode": "删除节点",
     "deletedUser": "已删除用户 “{name}”（ID: {id}）",
     "deletedMachine": "已删除节点 “{name}”（{id}）",
     "failedDeleteUser": "删除用户 “{name}”（{id}）失败",
