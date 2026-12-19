@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { App } from '$lib/States.svelte';
 import { ACLBuilder } from '$lib/common/acl.svelte';
+import { devices, parsePolicy, preview } from '$lib/common/topology';
 import * as api from '$lib/common/api';
 import { isCurrentKey } from '$lib/common/credentials';
 
@@ -159,6 +160,34 @@ describe.skipIf(!process.env.HEADSCALE_BIN)('Headscale v0.29.8 integration', () 
 		await api.apiPost('/api/v1/debug/node', { key, user: 'tester', name: 'client-' + id });
 		return key;
 	}
+	it(
+		'maps a saved grant to a tagged node without inventing a subnet advertisement',
+		{ timeout: 30000 },
+		async () => {
+			const client = await api.createNode(await pending('d'), 'tester');
+			const subnet = '10.42.0.0/16';
+			const edge = await api.createNode(await pending('e'), 'tester');
+			try {
+				await api.setNodeTags(edge, ['server']);
+				await api.enableRoutes(edge, subnet);
+				const network = devices(await api.getNodes());
+				const source = network.find((device) => device.node.id === client.id)!;
+				const { targets } = preview(
+					parsePolicy(await api.getPolicy()),
+					source,
+					network,
+					await api.getUsers(),
+				);
+				expect(targets.map((item) => item.key)).toEqual(['node:' + edge.id]);
+				expect(targets[0].device!.branches).toContainEqual(
+					expect.objectContaining({ prefix: subnet, state: 'withdrawn' }),
+				);
+			} finally {
+				await api.deleteNode(client);
+				await api.deleteNode(edge);
+			}
+		},
+	);
 	it('approves and rejects pending authentication requests', async () => {
 		await api.resolveAuth(await pending('a'), 'approve');
 		await api.resolveAuth(await pending('b'), 'reject');

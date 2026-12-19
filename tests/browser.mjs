@@ -17,6 +17,36 @@ async function test(browser, scenario) {
 	const page = await context.newPage();
 	page.setDefaultTimeout(5000);
 	const errors = [];
+	const user = { id: '1', name: 'ops' };
+	const nodes = [
+		{
+			id: '1',
+			name: 'desktop',
+			user,
+			tags: [],
+			online: true,
+			ipAddresses: ['100.64.0.1'],
+			availableRoutes: [],
+			approvedRoutes: [],
+			subnetRoutes: [],
+		},
+		{
+			id: '2',
+			name: 'edge',
+			user: null,
+			tags: ['tag:edge'],
+			online: false,
+			ipAddresses: ['100.64.0.2'],
+			availableRoutes: ['10.0.0.0/16', '10.80.0.0/16'],
+			approvedRoutes: ['10.0.0.0/16'],
+			subnetRoutes: [],
+		},
+	];
+	let policy = {
+		acls: [{ action: 'accept', src: ['ops@'], dst: ['tag:edge:22'], proto: 'tcp' }],
+		grants: [{ src: ['ops@'], dst: ['10.0.0.5'], ip: ['tcp:443'] }],
+	};
+	const writes = [];
 	let offline = scenario === 'offline';
 	let revoked = scenario === 'unauthorized';
 	page.on('pageerror', (error) => errors.push(error.message));
@@ -30,6 +60,15 @@ async function test(browser, scenario) {
 			if (offline) return route.fulfill({ status: 503, body: 'offline' });
 			if (revoked || request.headers().authorization !== 'Bearer ' + key) {
 				return route.fulfill({ status: 401, json: { message: 'Unauthorized' } });
+			}
+			if (scenario === 'topology') {
+				if (request.method() !== 'GET') writes.push(path);
+				if (path === '/api/v1/user') return route.fulfill({ json: { users: [user] } });
+				if (path === '/api/v1/node') return route.fulfill({ json: { nodes } });
+				if (path === '/api/v1/policy')
+					return policy
+						? route.fulfill({ json: { policy: JSON.stringify(policy) } })
+						: route.fulfill({ status: 500, json: { message: 'offline' } });
 			}
 			const json = data[path.slice(8)];
 			return json ? route.fulfill({ json }) : route.abort();
@@ -80,7 +119,7 @@ async function test(browser, scenario) {
 	}
 	if (!revoked) {
 		await nav.waitFor();
-		assert.equal(await page.locator('nav a').count(), 7);
+		assert.equal(await page.locator('nav a').count(), 8);
 		const stored = await page.evaluate(
 			(k) => [localStorage, sessionStorage].map((s) => JSON.parse(s.getItem('apiKey')) === k),
 			key,
@@ -91,6 +130,41 @@ async function test(browser, scenario) {
 				? [false, true]
 				: [true, false],
 		);
+	}
+	if (scenario === 'topology') {
+		await page.locator('nav a[href*="/topology"]').first().click();
+		await page.locator('.controller').waitFor();
+		assert.equal(await page.locator('.branch').count(), 2);
+		await page.getByText('待批准', { exact: true }).waitFor();
+		await page.getByRole('button', { name: '放大' }).click();
+		await page.getByText('110%', { exact: true }).click();
+		const search = page.getByRole('searchbox');
+		await search.fill('tag:edge');
+		assert.equal(await page.locator('.device').count(), 1);
+		await search.fill('');
+		await page.locator('button.device').filter({ hasText: 'desktop' }).click();
+		await page.getByText('查看此节点的访问路径', { exact: false }).click();
+		await page.getByText('TCP 22', { exact: true }).waitFor();
+		assert.equal(await page.locator('.target').count(), 2);
+		await page.getByText('规则范围 10.0.0.5', { exact: true }).first().waitFor();
+		await page.locator('summary').filter({ hasText: 'edge' }).first().click();
+		await page.getByText('ops@ → tag:edge · TCP 22', { exact: true }).waitFor();
+		await page.setViewportSize({ width: 390, height: 844 });
+		assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= innerWidth));
+		await page.locator('.controls select').selectOption('2');
+		await page.getByText('在当前可展示的目标中', { exact: false }).waitFor();
+		await page.locator('.controls select').selectOption('1');
+		policy = null;
+		await page.getByText('重新读取策略').click();
+		await page.getByRole('alert').waitFor();
+		assert.equal(await page.locator('.target').count(), 0);
+		policy = { grants: [] };
+		await page.getByText('重新读取策略').click();
+		await page.getByText('在当前可展示的目标中', { exact: false }).waitFor();
+		await page.reload();
+		await page.locator('.controller').waitFor();
+		assert.equal(await page.locator('.device').count(), 2);
+		assert.deepEqual(writes, []);
 	}
 	if (scenario === 'revoked') {
 		revoked = true;
@@ -125,6 +199,7 @@ try {
 		'session-save',
 		'raw',
 		'first-language',
+		'topology',
 	]) {
 		await test(browser, scenario);
 	}

@@ -8,16 +8,18 @@
 [![SvelteKit 静态构建](https://img.shields.io/badge/SvelteKit-static-ff3e00?style=flat-square)](svelte.config.js)
 [![GPL v3 许可证](https://img.shields.io/badge/license-GPL--3.0-117864?style=flat-square)](LICENSE)
 
-[English](README.md) · **简体中文** · [快速开始](#快速开始) · [部署](#部署) · [测试](#测试) · [反馈问题](https://github.com/tcpqueue/headscale-admin-i18n/issues)
+[English](README.md) · **简体中文** · [网络拓扑](#网络拓扑) · [快速开始](#快速开始) · [部署](#部署) · [测试](#测试) · [反馈问题](https://github.com/tcpqueue/headscale-admin-i18n/issues)
 
 </div>
 
-通过浏览器管理 [Headscale](https://github.com/juanfont/headscale) 用户、注册设备、审批子网路由并校验访问策略。管理台可以和 Headscale 共用域名，放在 `/admin/` 目录。浏览器直接调用 Headscale REST API，服务器只需要托管前端静态文件。
+通过浏览器管理 [Headscale](https://github.com/juanfont/headscale) 用户、注册设备、审批子网路由，并在拓扑图上查看访问策略命中的设备和端口。管理台可以和 Headscale 共用域名，放在 `/admin/` 目录。浏览器直接调用 Headscale REST API，服务器只需要托管前端静态文件。
 
-![深色主题仪表盘，显示数据库健康状态、24 个节点、6 条路由和 4 把有效的预授权密钥](docs/images/dashboard-zh.png)
+![Headscale 控制中心、三台子网代理、六个通告子网和七台终端](docs/images/topology-zh.png)
 
 <details>
-<summary>查看路由审批和英文浅色界面</summary>
+<summary>查看仪表盘、路由审批和英文浅色界面</summary>
+
+![深色主题仪表盘，显示数据库健康状态、节点、路由和密钥统计](docs/images/dashboard-zh.png)
 
 ![三台示例子网路由器的路由审批界面](docs/images/routes-zh.png)
 ![英文浅色主题仪表盘](docs/images/dashboard-en.png)
@@ -30,6 +32,7 @@
 
 | 模块 | 常用操作 |
 | --- | --- |
+| [网络拓扑](#网络拓扑) | 搜索设备，查看子网通告和审批状态，追溯出站访问匹配的规则与端口 |
 | 设备 | 通过认证 ID 或注册链接添加节点，处理待批准的认证请求，管理标签和到期时间 |
 | 路由 | 同时查看已通告与已批准的路由。撤销出口节点时一并移除 IPv4 和 IPv6 默认路由，保留其他子网 |
 | 密钥 | 创建用户预授权密钥或仅绑定标签的预授权密钥。轮换管理密钥时先验证新密钥，再使旧密钥失效 |
@@ -37,6 +40,16 @@
 | 运维 | 检查数据库连接，筛选在线设备，导出 JSON 或 CSV，生成客户端接入命令 |
 
 **兼容范围**　本分支已在 [Headscale v0.29.8](https://github.com/juanfont/headscale/blob/v0.29.8/proto/headscale/v1/headscale.proto) 上通过测试。页面顶部显示的是前端适配的 API 版本。要确认服务端实际版本，请执行 `headscale version`。其他版本尚未验证。
+
+## 网络拓扑
+
+打开 **网络拓扑 → 网络结构**，按设备名、用户、标签、IP 或网段查找节点。蓝色虚线连接控制中心和节点。子网分支区分主路由、其他已批准路由、待批准路由和已批准但未通告的路由。地球图标表示出口路由。节点状态跟随管理台的刷新间隔更新。
+
+选择设备，点击 **查看此节点的访问路径**。箭头上标有策略匹配的服务，展开目标可查看选择器和规则编号。下图中，TCP 443 规则只覆盖 `10.42.0.0/16` 内的 `10.42.0.8`。此视图仅纳入已批准且仍在通告的路由。在其他地方修改策略后，点击 **重新读取策略** 获取新配置。
+
+![从示例工作站查看 ACL 与 Grants 匹配的目标、端口和规则](docs/images/policy-zh.png)
+
+拓扑图以只读方式预览常见 ACL 与 IP Grants，支持用户、组、标签、主机别名、IPv4 和 IPv6 网段及常用自动组。带有 `via` 或设备状态限制的授权会跳过。此视图不评估 SSH、应用权限和客户端防火墙，也不展示实际点对点会话或 DERP 中继路径。没有匹配结果不能证明访问被拒绝，调整权限前请核对 [Headscale 策略文档](https://headscale.net/stable/ref/policy/)。
 
 ## 快速开始
 
@@ -128,8 +141,9 @@ HEADSCALE_BIN=/absolute/path/to/headscale npm test -- --run
 | 测试 | 覆盖范围 |
 | --- | --- |
 | [12 项单元测试](src/index.test.ts) | 密钥存储、接口异常、策略字段保留、路由和到期行为 |
-| [6 项集成测试](tests/headscale.integration.test.ts) | 真实接口读写、认证审批、密钥过期。未设置 HEADSCALE_BIN 时跳过 |
-| [13 项浏览器回归](tests/browser.mjs) | 首次登录、会话恢复、旧版存储兼容、网络恢复和密钥撤销 |
+| [10 项拓扑测试](tests/topology.test.ts) | 路由状态、双栈出口、网段重叠、用户组和规则匹配 |
+| [7 项集成测试](tests/headscale.integration.test.ts) | 真实接口读写、认证审批、密钥过期。未设置 HEADSCALE_BIN 时跳过 |
+| [14 项浏览器回归](tests/browser.mjs) | 首次登录、会话恢复、旧版存储兼容、网络恢复、密钥撤销和只读拓扑交互 |
 
 ## 参与贡献与许可证
 

@@ -159,8 +159,8 @@
 								</svg>
 							</span>
 						</button>
-						<strong class="text-lg md:text-xl uppercase truncate">{$isLoading ? 'Headscale-Admin' : $_('app.title')}</strong>
-						<span class="text-[10px] md:text-sm lowercase opacity-50 ml-1 mt-1">API v{version}</span>
+						<strong class="text-sm sm:text-lg md:text-xl uppercase truncate">{$isLoading ? 'Headscale-Admin' : $_('app.title')}</strong>
+						<span class="hidden sm:inline text-xs md:text-sm lowercase opacity-50 ml-1 mt-1">API v{version}</span>
 					</div>
 				</svelte:fragment>
 

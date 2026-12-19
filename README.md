@@ -8,16 +8,18 @@
 [![Static SvelteKit build](https://img.shields.io/badge/SvelteKit-static-ff3e00?style=flat-square)](svelte.config.js)
 [![License GPL v3](https://img.shields.io/badge/license-GPL--3.0-117864?style=flat-square)](LICENSE)
 
-**English** · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Deployment](#deployment) · [Tests](#tests) · [Report a bug](https://github.com/tcpqueue/headscale-admin-i18n/issues)
+**English** · [简体中文](README.zh-CN.md) · [Topology](#network-topology) · [Quick start](#quick-start) · [Deployment](#deployment) · [Tests](#tests) · [Report a bug](https://github.com/tcpqueue/headscale-admin-i18n/issues)
 
 </div>
 
-Manage users, register devices, approve subnet routes and validate access policies on your own [Headscale](https://github.com/juanfont/headscale) server. Serve the dashboard under `/admin/` alongside Headscale. The browser calls the REST API directly, so hosting the UI requires only a static web server.
+Map devices, trace ACLs, manage users, approve subnet routes and validate access policies on your own [Headscale](https://github.com/juanfont/headscale) server. Serve the dashboard under `/admin/` alongside Headscale. The browser calls the REST API directly, so hosting the UI requires only a static web server.
 
-![Dashboard with database health, 24 nodes, six routes and four valid pre-auth keys](docs/images/dashboard-en.png)
+![Headscale control plane, three subnet routers, six advertised subnets and seven clients](docs/images/topology-en.png)
 
 <details>
-<summary>Route approvals and the Chinese dark theme</summary>
+<summary>Dashboard, route approvals and the Chinese dark theme</summary>
+
+![Dashboard showing health, nodes, routes and credentials](docs/images/dashboard-en.png)
 
 ![Route approvals for three example subnet routers](docs/images/routes-en.png)
 ![Simplified Chinese dashboard in dark mode](docs/images/dashboard-zh.png)
@@ -30,6 +32,7 @@ All screenshots use synthetic network data.
 
 | Area | Workflow |
 | --- | --- |
+| [Topology](#network-topology) | Find a device, inspect its subnet announcements and trace outbound access to a rule and port. |
 | Devices | Register a node from its auth ID or URL, review pending requests, update tags and set or disable expiry. |
 | Routing | Review advertised and approved subnets together. Revoking an exit node removes both default routes while keeping unrelated subnets. |
 | Credentials | Create user-bound or tag-only pre-auth keys. Rotate the admin API key after verifying its replacement. |
@@ -37,6 +40,16 @@ All screenshots use synthetic network data.
 | Operations | Check database connectivity, filter online devices, export JSON or CSV, and prepare client enrollment commands. |
 
 **Compatibility.** This fork is tested against [Headscale v0.29.8](https://github.com/juanfont/headscale/blob/v0.29.8/proto/headscale/v1/headscale.proto). The header shows the API target compiled into the UI. Check the actual server with `headscale version`. Other versions have not been verified for this build.
+
+## Network topology
+
+Open **Topology → Network**. Search by device, owner, tag, IP address or prefix. Blue dashed lines connect devices to the Headscale control plane. Subnet branches distinguish primary routes, other approved routes, pending advertisements and approvals with no advertisement. Exit routes carry a globe icon. Node status follows the dashboard refresh interval.
+
+Select a device and choose **Show ACL paths**. Each arrow shows the services matched by the saved policy. Expand a destination to inspect the selector and the rule number. In the example, access to `10.42.0.8` on TCP 443 covers just one host inside `10.42.0.0/16`. Only approved, advertised routes appear in this view. Use **Reload policy** after an external change.
+
+![Outbound ACL and grant matches for one example workstation](docs/images/policy-en.png)
+
+This read-only preview matches common ACLs and IP grants against the current inventory. It supports users, groups, tags, host aliases, IPv4 and IPv6 prefixes and common autogroups. It skips grants with `via` or posture constraints. SSH, app permissions, client firewalls, actual peer sessions and DERP paths are outside its scope. Missing matches cannot establish denial. Check the [Headscale policy reference](https://headscale.net/stable/ref/policy/) before making access decisions.
 
 ## Quick start
 
@@ -128,8 +141,9 @@ HEADSCALE_BIN=/absolute/path/to/headscale npm test -- --run
 | Suite | Coverage |
 | --- | --- |
 | [12 unit tests](src/index.test.ts) | Credential storage, API errors, policy round trips, route and expiry behavior |
-| [6 integration tests](tests/headscale.integration.test.ts) | Real API reads and writes, including auth decisions and key expiry. Skipped unless HEADSCALE_BIN is set. |
-| [13 browser scenarios](tests/browser.mjs) | First login, saved sessions, legacy storage, connectivity recovery and revocation |
+| [10 topology tests](tests/topology.test.ts) | Route states, dual-stack exits, overlapping prefixes, group membership and rule matching |
+| [7 integration tests](tests/headscale.integration.test.ts) | Real API reads and writes, including auth decisions and key expiry. Skipped unless HEADSCALE_BIN is set. |
+| [14 browser scenarios](tests/browser.mjs) | First login, saved sessions, legacy storage, connectivity recovery, revocation and read-only topology interactions |
 
 ## Contributing and license
 

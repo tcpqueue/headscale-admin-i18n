@@ -3,6 +3,7 @@
 	import { getDrawerStore } from '@skeletonlabs/skeleton';
 
 	import RawMdiDevices from '~icons/mdi/devices';
+	import RawMdiLan from '~icons/mdi/lan';
 	import RawMdiHome from '~icons/mdi/home';
 	import RawMdiHomeGroupPlus from '~icons/mdi/home-group-plus';
 	import RawMdiPerson from '~icons/mdi/person';
@@ -45,6 +46,7 @@
 
 	const allPages: Page[] = [
 		{ path: '/', nameKey: 'navigation.home', logo: RawMdiHome },
+		{ path: '/topology', nameKey: 'navigation.topology', logo: RawMdiLan },
 		{ path: '/users', nameKey: 'navigation.users', logo: RawMdiPerson },
 		{ path: '/nodes', nameKey: 'navigation.nodes', logo: RawMdiDevices },
 		{ path: '/deploy', nameKey: 'navigation.deploy', logo: RawMdiHomeGroupPlus },
