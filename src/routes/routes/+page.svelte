@@ -52,8 +52,8 @@
 		<div
 			class="btn-group px-0 mx-0 py-0 my-0 rounded-md variant-ghost-secondary [&>*+*]:border-primary-500"
 		>
-			<SortBtn bind:value={sortMethod} direction={sortDirection} name={$_('common.id')} {toggle} />
-			<SortBtn bind:value={sortMethod} direction={sortDirection} name={$_('common.name')} {toggle} />
+			<SortBtn bind:value={sortMethod} direction={sortDirection} field="id" name={$_('common.id')} {toggle} />
+			<SortBtn bind:value={sortMethod} direction={sortDirection} field="name" name={$_('common.name')} {toggle} />
 		</div>
 		<div
 			class="btn-group px-0 mx-0 py-0 my-0 rounded-md variant-ghost-secondary [&>*+*]:border-primary-500"
@@ -74,7 +74,7 @@
 	</div>
 
 	<Outer>
-		{#each nodesSortedFiltered as node}
+		{#each nodesSortedFiltered as node (node.id)}
 			<Inner {node} />
 		{/each}
 	</Outer>

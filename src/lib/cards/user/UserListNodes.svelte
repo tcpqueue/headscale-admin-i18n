@@ -24,15 +24,16 @@
 <CardListEntry {title}>
 	{#each filteredNodes as node}
 		<div class="flex flex-row items-center gap-3 justify-end">
-			<a
-				href=" "
+			<button type="button" class="text-right break-all"
 				onclick={() => {
 					openDrawer(drawerStore, 'nodeDrawer-' + node.id, node);
 				}}
 			>
 				{node.givenName} ({node.name})
-			</a>
+			</button>
 			<OnlineNodeIndicator {node} />
 		</div>
+	{:else}
+		<span>{$_('users.noNodes')}</span>
 	{/each}
 </CardListEntry>

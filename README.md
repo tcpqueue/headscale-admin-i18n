@@ -17,8 +17,9 @@ Map devices, trace ACLs, manage users, approve subnet routes and validate access
 ![Headscale control plane, three subnet routers, six advertised subnets and seven clients](docs/images/topology-en.png)
 
 <details>
-<summary>Dashboard, route approvals and the Chinese dark theme</summary>
+<summary>Users, dashboard, route approvals and the Chinese dark theme</summary>
 
+![Users grouped by node availability with tag-only keys kept separate](docs/images/users-en.png)
 ![Dashboard showing health, nodes, routes and credentials](docs/images/dashboard-en.png)
 
 ![Route approvals for three example subnet routers](docs/images/routes-en.png)
@@ -33,6 +34,7 @@ All screenshots use synthetic network data.
 | Area | Workflow |
 | --- | --- |
 | [Topology](#network-topology) | Find a device, inspect its subnet announcements and trace outbound access to a rule and port. |
+| Users | Search by name, email or ID. Distinguish accounts with online devices, only offline devices or no devices. |
 | Devices | Register a node from its auth ID or URL, review pending requests, update tags and set or disable expiry. |
 | Routing | Review advertised and approved subnets together. Revoking an exit node removes both default routes while keeping unrelated subnets. |
 | Credentials | Create user-bound or tag-only pre-auth keys. Rotate the admin API key after verifying its replacement. |
@@ -143,7 +145,7 @@ HEADSCALE_BIN=/absolute/path/to/headscale npm test -- --run
 | [12 unit tests](src/index.test.ts) | Credential storage, API errors, policy round trips, route and expiry behavior |
 | [10 topology tests](tests/topology.test.ts) | Route states, dual-stack exits, overlapping prefixes, group membership and rule matching |
 | [7 integration tests](tests/headscale.integration.test.ts) | Real API reads and writes, including auth decisions and key expiry. Skipped unless HEADSCALE_BIN is set. |
-| [14 browser scenarios](tests/browser.mjs) | First login, saved sessions, legacy storage, connectivity recovery, revocation and read-only topology interactions |
+| [15 browser scenarios](tests/browser.mjs) | First login, saved sessions, legacy storage, connectivity recovery, revocation, read-only topology, user filters and sorting |
 
 ## Contributing and license
 

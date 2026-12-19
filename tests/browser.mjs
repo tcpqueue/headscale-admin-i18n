@@ -17,7 +17,18 @@ async function test(browser, scenario) {
 	const page = await context.newPage();
 	page.setDefaultTimeout(5000);
 	const errors = [];
-	const user = { id: '1', name: 'ops' };
+	const user = {
+		id: '1',
+		name: 'ops',
+		createdAt: '2026-05-01T12:00:00Z',
+		provider: '',
+		email: 'ops@example.test',
+	};
+	const users = [
+		user,
+		{ ...user, id: '2', name: 'alice', email: '' },
+		{ ...user, id: '3', name: 'bob', email: '' },
+	];
 	const nodes = [
 		{
 			id: '1',
@@ -42,6 +53,13 @@ async function test(browser, scenario) {
 			subnetRoutes: [],
 		},
 	];
+	if (scenario === 'users') {
+		nodes.push({ ...nodes[0], id: '3', name: 'sleep', user: users[1], online: false });
+		nodes.forEach((node, i) => {
+			node.givenName = node.name;
+			node.lastSeen = ['2026-04-03T00:00:00Z', null, '2026-04-01T00:00:00Z'][i];
+		});
+	}
 	let policy = {
 		acls: [{ action: 'accept', src: ['ops@'], dst: ['tag:edge:22'], proto: 'tcp' }],
 		grants: [{ src: ['ops@'], dst: ['10.0.0.5'], ip: ['tcp:443'] }],
@@ -61,9 +79,10 @@ async function test(browser, scenario) {
 			if (revoked || request.headers().authorization !== 'Bearer ' + key) {
 				return route.fulfill({ status: 401, json: { message: 'Unauthorized' } });
 			}
-			if (scenario === 'topology') {
+			if (scenario === 'topology' || scenario === 'users') {
 				if (request.method() !== 'GET') writes.push(path);
-				if (path === '/api/v1/user') return route.fulfill({ json: { users: [user] } });
+				if (path === '/api/v1/user')
+					return route.fulfill({ json: { users: scenario === 'users' ? users : [user] } });
 				if (path === '/api/v1/node') return route.fulfill({ json: { nodes } });
 				if (path === '/api/v1/policy')
 					return policy
@@ -166,6 +185,61 @@ async function test(browser, scenario) {
 		assert.equal(await page.locator('.device').count(), 2);
 		assert.deepEqual(writes, []);
 	}
+	if (scenario === 'users') {
+		await page.setViewportSize({ width: 1990, height: 604 });
+		await page.locator('nav a[href*="/users"]').first().click();
+		const rows = page.locator('details.user-row');
+		const names = rows.locator('.identity strong');
+		await rows.first().waitFor();
+		assert.deepEqual(await names.allTextContents(), ['ops', 'alice', 'bob']);
+		assert.ok(await rows.first().evaluate((row) => row.clientWidth > 0.7 * innerWidth));
+		await page.locator('.sorting button').last().click();
+		assert.deepEqual(await names.allTextContents(), ['alice', 'bob', 'ops']);
+		await page.locator('.sorting button').last().click();
+		assert.deepEqual(await names.allTextContents(), ['ops', 'bob', 'alice']);
+		for (const [label, name] of [
+			['节点全离线', 'alice'],
+			['无节点', 'bob'],
+			['有在线节点', 'ops'],
+		]) {
+			await page.getByRole('button', { name: label, exact: true }).click();
+			assert.deepEqual(await names.allTextContents(), [name]);
+		}
+		await page.getByRole('button', { name: '全部用户' }).click();
+		await page.getByRole('searchbox').fill('EXAMPLE.TEST');
+		assert.deepEqual(await names.allTextContents(), ['ops']);
+		await rows.first().locator('summary').click();
+		await rows.locator('.info').waitFor();
+		await page.getByRole('searchbox').fill('[');
+		await page.getByText('搜索表达式无效', { exact: false }).waitFor();
+		await page.getByRole('button', { name: '清除筛选' }).click();
+		await page.setViewportSize({ width: 390, height: 844 });
+		assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= innerWidth));
+		await page.getByRole('button', { name: '卡片视图' }).click();
+		await page.locator('.tiles').waitFor();
+		await page.getByRole('button', { name: '列表视图' }).click();
+		await page.locator('details.keys summary').click();
+		await page.locator('details.keys .key-content').waitFor();
+		await page.getByRole('button', { name: '创建用户', exact: true }).click();
+		await page.locator('#user-create-username').waitFor();
+		await page.setViewportSize({ width: 1350, height: 850 });
+		await nav.click();
+		const summaries = page.locator('.accordion-summary');
+		await summaries.first().waitFor();
+		await page.getByRole('button', { name: '最后活跃' }).click();
+		assert.deepEqual(await summaries.locator('.font-bold').allTextContents(), [
+			'sleep',
+			'desktop',
+			'edge',
+		]);
+		await page.getByRole('button', { name: '最后活跃' }).click();
+		assert.deepEqual(await summaries.locator('.font-bold').allTextContents(), [
+			'desktop',
+			'sleep',
+			'edge',
+		]);
+		assert.deepEqual(writes, []);
+	}
 	if (scenario === 'revoked') {
 		revoked = true;
 		await input.waitFor();
@@ -200,6 +274,7 @@ try {
 		'raw',
 		'first-language',
 		'topology',
+		'users',
 	]) {
 		await test(browser, scenario);
 	}

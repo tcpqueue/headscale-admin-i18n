@@ -183,7 +183,21 @@
     "preAuthKeys": "Pre-Auth Keys",
     "taggedKeys": "Tag-only pre-auth keys",
     "expireKey": "Expire",
-    "maskedKey": "Only the prefix is available. Copy the full key when creating it."
+    "maskedKey": "Only the prefix is available. Copy the full key when creating it.",
+    "onlineNodes": "Has online nodes",
+    "offlineNodes": "All nodes offline",
+    "noNodes": "No nodes",
+    "all": "All users",
+    "none": "No users match these filters.",
+    "empty": "No users yet.",
+    "clear": "Clear filters",
+    "search": "Name, email or ID",
+    "list": "List view",
+    "grid": "Grid view",
+    "invalid": "Invalid search expression",
+    "onlineCount": "{online} of {total} nodes online",
+    "keyHint": "Keys for tagged devices, independent of user accounts",
+    "tagKeys": "Tag-only keys"
   },
   "nodes": {
     "title": "Nodes",

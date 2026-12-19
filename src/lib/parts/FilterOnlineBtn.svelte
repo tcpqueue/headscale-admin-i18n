@@ -19,8 +19,8 @@
 	)
 </script>
 
-<button onclick={() => { if(value !== status) value = status }}>
-	<span class={"flex flex-row items-center " + (value === status ? 'opacity-50' : '')}>
+<button type="button" aria-pressed={value === status} onclick={() => { if(value !== status) value = status }}>
+	<span class={"flex flex-row items-center " + (value === status ? 'font-bold' : 'opacity-75')}>
 		<RawMdiBroadcast class={'pr-1 ' + color} />
 		{name}
 	</span>

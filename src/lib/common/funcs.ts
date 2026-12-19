@@ -6,7 +6,6 @@ import DOMPurify from 'dompurify';
 import type { Direction, Node, OnlineStatus, User } from './types';
 import { get } from 'svelte/store';
 import { locale as i18nLocale, _ } from 'svelte-i18n';
-import { App } from '$lib/States.svelte';
 
 export function clone<T>(item: T): T {
 	return JSON.parse(JSON.stringify(item)) as T
@@ -354,86 +353,55 @@ export function deduplicate<T>(arr: T[]): T[] {
 	return Array.from(new Set(arr))
 }
 
-export function getSortedUsers(users: User[], sortMethod: string, sortDirection: Direction): User[] {
-	if (sortMethod === 'id') {
-		users = users.sort((a: User, b: User) => {
-			const aid = parseInt(a.id);
-			const bid = parseInt(b.id);
-			if (aid < bid) {
-				return -1;
-			}
-			if (aid > bid) {
-				return 1;
-			}
-			return 0;
-		});
-	}
-	if (sortMethod === 'name') {
-		users = users.sort((a: User, b: User) => {
-			if (a.name < b.name) {
-				return -1;
-			}
-			if (a.name > b.name) {
-				return 1;
-			}
-			return 0;
-		});
-	}
-	if (sortDirection === 'down') {
-		return users.reverse();
-	}
-	return users;
+export function getSortedNodes(nodes: Node[], sortMethod: string, direction: Direction): Node[] {
+	const sign = direction === 'up' ? 1 : -1;
+	return [...nodes].sort((a, b) => {
+		if (sortMethod === 'name') {
+			return sign * (a.givenName || a.name).localeCompare(b.givenName || b.name, undefined, { numeric: true });
+		}
+		if (sortMethod === 'lastSeen') {
+			const left = Date.parse(a.lastSeen ?? '');
+			const right = Date.parse(b.lastSeen ?? '');
+			// Unknown timestamps always follow known timestamps in either direction.
+			if (Number.isNaN(left) || Number.isNaN(right)) return Number.isNaN(left) === Number.isNaN(right) ? 0 : Number.isNaN(left) ? 1 : -1;
+			return sign * (left - right);
+		}
+		return sign * a.id.localeCompare(b.id, 'en', { numeric: true });
+	});
 }
 
+export type UserNodeFilter = 'all' | 'online' | 'offline' | 'empty';
+export type UserNodeCounts = { online: number; total: number };
 
-export function getSortedNodes(nodes: Node[], sortMethod: string, sortDirection: Direction): Node[] {
-	if (sortMethod === 'id') {
-		nodes = nodes.sort((a: Node, b: Node) => {
-			const aid = parseInt(a.id);
-			const bid = parseInt(b.id);
-			if (aid < bid) {
-				return -1;
-			}
-			if (aid > bid) {
-				return 1;
-			}
-			return 0;
-		});
-	} else if (sortMethod === 'name') {
-		nodes = nodes.sort((a: Node, b: Node) => {
-			if (a.givenName < b.givenName) {
-				return -1;
-			}
-			if (a.givenName > b.givenName) {
-				return 1;
-			}
-			return 0;
-		});
+export function countUserNodes(nodes: Node[]) {
+	const counts = new Map<string, UserNodeCounts>();
+	for (const node of nodes) {
+		if (!node.user) continue;
+		const entry = counts.get(node.user.id) ?? { online: 0, total: 0 };
+		entry.total++;
+		if (node.online) entry.online++;
+		counts.set(node.user.id, entry);
 	}
-	if (sortDirection === 'down') {
-		return nodes.reverse();
-	}
-	return nodes;
+	return counts;
 }
 
-export function filterUser(user: User, filterString: string, onlineStatus: OnlineStatus = "all"): boolean {
+export function getSortedFilteredUsers(
+	users: User[], query: string, sortMethod: 'id' | 'name', direction: Direction,
+	filter: UserNodeFilter, counts: Map<string, UserNodeCounts>,
+) {
+	let pattern: RegExp;
 	try {
-		if (
-			(onlineStatus === 'online' && !App.nodes.value.filter((n) => n.user?.id === user.id).some((n) => n.online)) ||
-			(onlineStatus === 'offline' && App.nodes.value.filter((n) => n.user?.id === user.id).some((n) => n.online))
-		) {
-			return false;
-		}
-
-		if (filterString === '') {
-			return true;
-		}
-
-		const r = RegExp(filterString);
-		return r.test(user.name) || r.test(user.name.toLowerCase());
-	} catch (error) {
-		return true;
+		pattern = new RegExp(query, 'i');
+	} catch {
+		return [];
 	}
+	return users.filter((user) => {
+		const entry = counts.get(user.id);
+		const status = !entry ? 'empty' : entry.online ? 'online' : 'offline';
+		return (filter === 'all' || filter === status) &&
+			[user.name, user.displayName, user.email, user.id].some(value => value && pattern.test(value));
+	}).sort((a,b) => (direction === 'up' ? 1 : -1) *
+		a[sortMethod].localeCompare(b[sortMethod], undefined, {numeric:true, sensitivity:'base'}));
 }
 
 export function filterNode(node: Node, filterString: string, onlineStatus: OnlineStatus = "all"): boolean {
@@ -461,20 +429,6 @@ export function filterNode(node: Node, filterString: string, onlineStatus: Onlin
 	} catch (err) {
 		return true;
 	}
-}
-
-export function getSortedFilteredUsers(
-	users: User[],
-	filterString: string,
-	sortMethod: string,
-	sortDirection: Direction,
-	onlineStatus: OnlineStatus,
-) {
-	return getSortedUsers(
-		users.filter((user) => filterUser(user, filterString, onlineStatus)),
-		sortMethod,
-		sortDirection,
-	)
 }
 
 export function getSortedFilteredNodes(

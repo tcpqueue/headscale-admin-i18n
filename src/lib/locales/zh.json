@@ -183,7 +183,21 @@
     "preAuthKeys": "预授权密钥",
     "taggedKeys": "仅绑定标签的预授权密钥",
     "expireKey": "使其过期",
-    "maskedKey": "仅能查看前缀，完整密钥需要在创建时复制。"
+    "maskedKey": "仅能查看前缀，完整密钥需要在创建时复制。",
+    "onlineNodes": "有在线节点",
+    "offlineNodes": "节点全离线",
+    "noNodes": "无节点",
+    "all": "全部用户",
+    "none": "没有符合条件的用户。",
+    "empty": "尚未创建用户。",
+    "clear": "清除筛选",
+    "search": "搜索用户名、邮箱或 ID",
+    "list": "列表视图",
+    "grid": "卡片视图",
+    "invalid": "搜索表达式无效",
+    "onlineCount": "{online} / {total} 个节点在线",
+    "keyHint": "用于按标签注册设备，不归属于任何用户",
+    "tagKeys": "标签预授权密钥"
   },
   "nodes": {
     "title": "节点",

@@ -4,21 +4,17 @@
 	import RawMdiArrowDownThin from '~icons/mdi/arrow-down-thin';
 
 	type SortBtnProps = {
-		value: string,
-		name: string,
-		direction: Direction,
-		toggle: (_: string) => void,
-	}
-	let {
-		value = $bindable(),
-		name,
-		direction,
-		toggle,
-	}: SortBtnProps = $props()
+		value: string;
+		name: string;
+		field: 'id' | 'name' | 'lastSeen';
+		direction: Direction;
+		toggle: (_: string) => void;
+	};
+	let { value = $bindable(), name, field, direction, toggle }: SortBtnProps = $props();
 </script>
 
-<button onclick={() => toggle(name.toLowerCase())}>
-	<span class={value.toLowerCase() === name.toLowerCase() ? '' : 'invisible'}>
+<button type="button" aria-pressed={value === field} onclick={() => toggle(field)}>
+	<span class={value === field ? '' : 'invisible'}>
 		{#if direction === 'up'}
 			<RawMdiArrowUpThin />
 		{:else}
