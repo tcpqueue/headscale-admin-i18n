@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 
 const rootDir = process.cwd();
 const localesDir = path.join(rootDir, 'src', 'lib', 'locales');
@@ -78,29 +77,15 @@ function getLocaleName(fileName) {
 }
 
 function getReferencedTranslationKeys() {
-	try {
-		const output = execFileSync(
-			'rg',
-			[
-				'-o',
-				'--no-filename',
-				"(?<=\\$_\\('|\\$_\\(\")(?:[A-Za-z0-9_]+\\.)+[A-Za-z0-9_]+",
-				srcDir,
-				'-g',
-				'!src/lib/locales/*',
-				'-P',
-			],
-			{ cwd: rootDir, encoding: 'utf8' }
-		);
-
-		return [...new Set(output.match(/(?:[A-Za-z0-9_]+\.)+[A-Za-z0-9_]+/g) ?? [])].sort();
-	} catch (error) {
-		if (error.status === 1) {
-			return [];
+	const keys = new Set();
+	for (const file of fs.readdirSync(srcDir, { recursive: true })) {
+		if (!/\.(svelte|[jt]s)$/.test(file)) continue;
+		const text = fs.readFileSync(path.join(srcDir, file), 'utf8');
+		for (const match of text.matchAll(/\$_\(\s*['"]((?:\w+\.)+\w+)['"]/g)) {
+			keys.add(match[1]);
 		}
-
-		throw error;
 	}
+	return [...keys].sort();
 }
 
 function getLocales() {

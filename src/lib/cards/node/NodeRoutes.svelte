@@ -1,7 +1,9 @@
 <script lang="ts">
 	import CardListEntry from '../CardListEntry.svelte';
 	import type { Node } from '$lib/common/types';
-	import { debug } from '$lib/common/debug'
+	import { toastError } from '$lib/common/funcs';
+	import { getToastStore } from '@skeletonlabs/skeleton';
+	const toastStore = getToastStore();
 	import NodeRoute from './NodeRoute.svelte';
 	import { _ } from 'svelte-i18n';
 	import ToggleOff from '~icons/mdi/toggle-switch-variant-off';
@@ -23,11 +25,12 @@
 	}: NodeRoutesProps = $props()
 
 	let loading = $state(false);
+	const routes = $derived([...new Set([...node.availableRoutes, ...node.approvedRoutes])]);
 
 </script>
 
 <CardListEntry title={showTitle ? $_('cards.routes') : undefined} valueClasses="justify-right text-right" top>
-	{#if node.availableRoutes.length > 0}
+	{#if routes.length > 0}
 		<div class="mb-2 flex flex-row">
 			<button
 				title={$_('common.enableAll')}
@@ -38,7 +41,7 @@
 					try {
 						await enableRoutes(node, ...node.availableRoutes);
 					} catch (error) {
-						debug(error);
+						toastError($_('settings.operationFailed'), toastStore, error instanceof Error ? error : undefined);
 					} finally {
 						loading = false;
 					}
@@ -53,9 +56,9 @@
 				onclick={async () => {
 					loading = true
 					try {
-						await disableRoutes(node, ...node.availableRoutes);
+						await disableRoutes(node, ...node.approvedRoutes);
 					} catch (error) {
-						debug(error);
+						toastError($_('settings.operationFailed'), toastStore, error instanceof Error ? error : undefined);
 					} finally {
 						loading = false;
 					}
@@ -66,9 +69,9 @@
 		</div>
 	{/if}
 	{#if childBottom === undefined}
-		{#each node.availableRoutes as route}
+		{#each routes as route}
 			<div class="grid grid-cols-12 col-span-12 font-thin">
-				<NodeRoute {route} disable={loading} {node} />
+				<NodeRoute {route} bind:loading {node} />
 			</div>
 		{/each}
 	{:else}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { TabGroup, getToastStore } from '@skeletonlabs/skeleton';
 	import { onMount } from 'svelte';
-	import JWCC from 'json5'
+
 	import RawMdiCodeJSON from '~icons/mdi/code-json';
 	import RawMdiConsole from '~icons/mdi/console';
 	import RawMdiDevices from '~icons/mdi/devices';
@@ -9,7 +9,7 @@
 	import RawMdiSecurity from '~icons/mdi/security';
 	import RawMdiTag from '~icons/mdi/tag';
 
-	import { ACLBuilder, type ACL } from '$lib/common/acl.svelte';
+	import { ACLBuilder } from '$lib/common/acl.svelte';
 	import { debug } from '$lib/common/debug';
 	import { getPolicy } from '$lib/common/api';
 	import { toastError } from '$lib/common/funcs';
@@ -27,7 +27,9 @@
 
 	const ToastStore = getToastStore()
 
-	let acl = $state(ACLBuilder.defaultACL());
+	let acl = $state<ACLBuilder>();
+	let failed = $state(false);
+	let missing = $state(false);
 	let loading = $state(false)
 
 	// Navigation tabs
@@ -41,18 +43,32 @@
 		{ name: 'config', titleKey: 'acls.config', logo: RawMdiCodeJSON },
 	];
 
-	onMount(() => {
-		getPolicy().then(policy => {
-			acl = ACLBuilder.fromPolicy(JWCC.parse<ACL>(policy))
-		}).catch(reason => {
-			debug("failed to get policy:", reason)
-			toastError(`Unable to get policy from server.`, ToastStore, reason)
-		})
-	});
+	async function loadPolicy() {
+		failed = missing = false;
+		try {
+			acl = ACLBuilder.fromPolicy(await getPolicy());
+		} catch (error) {
+			missing = error instanceof Error && error.message.includes('acl policy not found');
+			failed = true;
+			if (!missing) toastError($_('acls.configLoadFailed'), ToastStore, error instanceof Error ? error : undefined);
+		}
+	}
+	onMount(() => { void loadPolicy(); });
 </script>
 
 <Page>
 	<PageHeader title={$_('acls.title')} />
+	{#if !acl}
+		{#if failed}
+			<p class="my-3">{missing ? $_('acls.noPolicy') : $_('acls.configLoadFailed')}</p>
+			<button class="btn variant-soft-primary" onclick={loadPolicy}>{$_('acls.loadConfig')}</button>
+			{#if missing}
+				<button class="btn variant-filled-primary" onclick={() => acl = ACLBuilder.emptyACL()}>{$_('acls.newPolicy')}</button>
+			{/if}
+		{:else}
+			<p>{$_('common.loading')}</p>
+		{/if}
+	{:else}
 	<TabGroup
 		justify="justify-left"
 		active="variant-filled-secondary"
@@ -81,4 +97,5 @@
 			{/if}
 		</svelte:fragment>
 	</TabGroup>
+	{/if}
 </Page>

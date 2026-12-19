@@ -55,7 +55,15 @@
     "loadingApiKeys": "Loading API keys...",
     "noApiKeys": "No API keys found",
     "unauthorizedMessage": "The API key is invalid or not authorized",
-    "expiringSoonMessage": "The API key is about to expire"
+    "expiringSoonMessage": "The API key is about to expire",
+    "connectionFailed": "Could not validate the key. Check the server URL and connection.",
+    "retrying": "Unable to reach the API. Retrying automatically…",
+    "currentKey": "Current",
+    "rotated": "API key rotated",
+    "operationFailed": "Operation failed",
+    "forgetKey": "Forget key in this browser",
+    "rotateWarning": "Create a 90-day replacement and expire the current key? Other clients using it will lose access.",
+    "copyNewKey": "Copy the full key now. Only the prefix will be available later."
   },
   "common": {
     "close": "Close",
@@ -94,7 +102,7 @@
     "createUser": "Create User",
     "createNode": "Create Node",
     "newUsername": "New username...",
-    "deviceKey": "Device key...",
+    "deviceKey": "Auth ID or registration URL",
     "usernameAndKeyRequired": "Username and device key are required",
     "createdUser": "User created",
     "createdNode": "Node created",
@@ -125,17 +133,23 @@
     "enterTags": "Enter tags separated by commas",
     "tagsUpdated": "Updated tags for {count} node(s)",
     "backfillNodeIPs": "Backfill Node IPs",
-    "backfillNodeIPsDesc": "Assign Headscale IP addresses to nodes that do not have any yet.",
-    "backfillConfirmDesc": "Only missing IP addresses will be filled in. Existing node addresses will not be changed. Review the pending changes below before applying them.",
-    "dryRun": "Preview",
+    "backfillNodeIPsDesc": "Check locally for nodes missing both IP addresses. Headscale applies changes to the entire network.",
+    "backfillConfirmDesc": "This list is a local estimate. Headscale may add or remove addresses on other nodes according to the configured prefixes.",
+    "dryRun": "Check locally",
     "applyChanges": "Apply Changes",
-    "backfillChanges": "Pending Changes",
+    "backfillChanges": "Local estimate",
     "noChangesNeeded": "No changes are needed",
     "backfillCompleted": "Backfill completed: {count} change(s) applied",
     "enableAll": "Enable All",
     "disableAll": "Disable All",
     "backToNodes": "Back to Nodes",
-    "notFound": "The requested item was not found"
+    "notFound": "The requested item was not found",
+    "authAction": "Authentication action",
+    "approveAuth": "Approve authentication",
+    "rejectAuth": "Reject authentication",
+    "confirmAuth": "Verify the request ID and requester before continuing.",
+    "authProcessed": "Authentication request processed",
+    "invalidAuthId": "Enter a valid hskey-authreq- ID or URL."
   },
   "status": {
     "title": "System Status",
@@ -156,7 +170,7 @@
     "validPreAuthKeys": "Valid PreAuth Keys",
     "refreshing": "Refreshing...",
     "refresh": "Refresh",
-    "autoRefresh": "Auto-refresh every 30 seconds"
+    "autoRefresh": "Refresh health every 30 seconds"
   },
   "users": {
     "title": "Users",
@@ -165,7 +179,10 @@
     "provider": "Provider",
     "email": "Email",
     "nodes": "Nodes",
-    "preAuthKeys": "Pre-Auth Keys"
+    "preAuthKeys": "Pre-Auth Keys",
+    "taggedKeys": "Tag-only pre-auth keys",
+    "expireKey": "Expire",
+    "maskedKey": "Only the prefix is available. Copy the full key when creating it."
   },
   "nodes": {
     "title": "Nodes",
@@ -206,7 +223,14 @@
     "editConfig": "Edit Config",
     "applyConfig": "Apply Config",
     "cancelEditing": "Cancel Editing",
-    "resetConfig": "Reset Config"
+    "resetConfig": "Reset Config",
+    "noPolicy": "No policy exists in the database.",
+    "newPolicy": "Create empty policy",
+    "check": "Check policy",
+    "checked": "Policy validated by Headscale",
+    "checkFailed": "Policy validation failed",
+    "sshAction": "SSH action",
+    "checkPeriod": "Check period"
   },
   "deploy": {
     "title": "Deploy",
@@ -340,6 +364,7 @@
     "hostDeleted": "Host '{name}' deleted",
     "nodes": "Nodes:",
     "used": "Used",
-    "expired": "Expired"
+    "expired": "Expired",
+    "ipAddresses": "IP addresses"
   }
 }

@@ -4,7 +4,8 @@
 	import { getToastStore, popup, type PopupSettings } from '@skeletonlabs/skeleton';
 	import { copyToClipboard } from '$lib/common/funcs';
 	import Delete from '$lib/parts/Delete.svelte';
-	import { expirePreAuthKey } from '$lib/common/api';
+	import { toastError } from '$lib/common/funcs';
+	import { expirePreAuthKey, deletePreAuthKey } from '$lib/common/api';
 	import { App } from '$lib/States.svelte';
 	import { onMount } from 'svelte';
 	import { _ } from 'svelte-i18n';
@@ -18,7 +19,7 @@
 	let pakIsExpired = $state(isExpired(preAuthKey))
 
 	function isExpired(preAuthKey: PreAuthKey): boolean {
-		return new Date() > new Date(preAuthKey.expiration);
+		return !!preAuthKey.expiration && new Date() > new Date(preAuthKey.expiration);
 	}
 
 	onMount(()=>{
@@ -38,19 +39,14 @@
 			<button
 				class="font-mono flex items-center border-2 border-dashed w-auto py-1.5 px-2 mr-3 border-slate-300 dark:border-slate-700 text-xs sm:text-sm"
 				onclick={() => copyToClipboard(preAuthKey.key, toastStore)}
-				title={preAuthKey.key}
+				disabled={preAuthKey.key.includes('*')}
+				title={preAuthKey.key.includes('*') ? $_('users.maskedKey') : preAuthKey.key}
 			>
-				<span class="mr-2">
-					<RawMdiClipboard />
-				</span>
-				<!-- Show more characters for legacy (non-masked) keys -->
 				{#if preAuthKey.key.includes('*')}
-					<!-- New format (masked): show first 8 chars -->
-					{preAuthKey.key.substring(0, Math.min(20, preAuthKey.key.length))}
+					{preAuthKey.key}
 				{:else}
-					<!-- Legacy format (full key): show more characters or full key on larger screens -->
-					<span class="hidden sm:inline">{preAuthKey.key}</span>
-					<span class="sm:hidden">{preAuthKey.key.substring(0, 16)}...</span>
+					<RawMdiClipboard />
+					<span class="break-all ml-2">{preAuthKey.key}</span>
 				{/if}
 			</button>
 		{:else}
@@ -61,6 +57,7 @@
 		{/if}
 	</div>
 	<div class="flex flex-col lg:flex-row gap-2">
+		{#each preAuthKey.aclTags as tag}<span class="badge variant-soft-primary">{tag}</span>{/each}
 		<div class="items-center flex flex-row gap-1 lg:gap-2">
 			<span
 				class="badge badge-glass {preAuthKey.used
@@ -95,13 +92,17 @@
 		</div>
 	</div>
 	<div class="flex items-center ml-auto">
-		<span class="mr-2 {isExpired(preAuthKey) && 'hidden'}">
-			<Delete
-				func={async () => {
-					await expirePreAuthKey(preAuthKey);
+		{#key pakIsExpired}
+			<span class="text-xs">{pakIsExpired ? $_('common.delete') : $_('users.expireKey')}</span>
+			<Delete func={async () => {
+				try {
+					if (pakIsExpired) await deletePreAuthKey(preAuthKey);
+					else await expirePreAuthKey(preAuthKey);
 					await App.populatePreAuthKeys();
-				}}
-			/>
-		</span>
+				} catch (err) {
+					toastError($_('settings.operationFailed'), toastStore, err instanceof Error ? err : undefined);
+				}
+			}} />
+		{/key}
 	</div>
 </div>

@@ -51,16 +51,16 @@
 		modalStore.trigger({
 			type: 'prompt',
 			title: $_('common.batchSetTags'),
-			body: $_('common.enterTags'),
+			body: $_('common.enterTags') + '<br>' + $_('cards.tagOwnershipWarning'),
 			value: '',
 			response: async (tags: string) => {
-				if (tags !== undefined && tags !== '') {
+				if (typeof tags === 'string' && tags.trim()) {
 					const tagArray = tags.split(',').map(t => t.trim()).filter(t => t !== '');
 					let updatedCount = 0;
 					
 					for (const node of selectedNodesArray) {
 						try {
-							await setNodeTags(node, tagArray);
+							App.updateValue(App.nodes, await setNodeTags(node, tagArray));
 							updatedCount++;
 						} catch (err) {
 							console.error('Failed to set tags for node', node.id, err);

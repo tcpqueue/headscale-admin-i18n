@@ -15,7 +15,7 @@
 	import { _ } from 'svelte-i18n';
 
 	type UserListPreAuthKeysProps = {
-		user: User,
+		user: User | null,
 		title?: string,
 	}
 	let {
@@ -34,7 +34,7 @@
 	const preAuthKeys = $derived(
 		App.preAuthKeys.value.filter((p) => {
 			// Ensure this key belongs to the current user
-			if (p.user.id !== user.id) {
+			if (p.user?.id !== user?.id) {
 				return false;
 			}
 			
@@ -110,12 +110,12 @@
 				<div class="flex flex-col sm:grid sm:grid-cols-2 gap-3 w-full items-stretch">
 					<!-- Expiration time input (left) -->
 					<div class="flex flex-col gap-1.5 w-full h-full">
-						<label for="pak-expire-{user.id}" class="text-xs font-medium opacity-70">
+						<label for="pak-expire-{user?.id ?? 'tagged'}" class="text-xs font-medium opacity-70">
 							{$_('cards.expires')}
 						</label>
 						<input
-							id="pak-expire-{user.id}"
-							name="pak-expire-{user.id}"
+							id="pak-expire-{user?.id ?? 'tagged'}"
+							name="pak-expire-{user?.id ?? 'tagged'}"
 							disabled={disableCreate}
 							type="datetime-local"
 							class="input rounded-md text-xs flex-1"
@@ -125,13 +125,13 @@
 
 					<!-- Tags input (right) - same structure for consistent height -->
 					<div class="flex flex-col gap-1.5 w-full h-full">
-						<label for="pak-tags-{user.id}" class="text-xs font-medium opacity-70">
+						<label for="pak-tags-{user?.id ?? 'tagged'}" class="text-xs font-medium opacity-70">
 							{$_('common.tags')}
 						</label>
 						<div class="flex-1 flex">
 							<InputChip
-								name="pak-tags-{user.id}"
-								id="pak-tags-{user.id}"
+								name="pak-tags-{user?.id ?? 'tagged'}"
+								id="pak-tags-{user?.id ?? 'tagged'}"
 								bind:value={tags}
 								disabled={disableCreate}
 								chips="variant-filled-surface"
@@ -152,8 +152,8 @@
 					<div class="flex flex-col sm:flex-row gap-3 sm:gap-4 flex-1">
 						<label class="flex items-center space-x-2">
 							<input
-								id="pak-ephemeral-{user.id}"
-								name="pak-ephemeral-{user.id}"
+								id="pak-ephemeral-{user?.id ?? 'tagged'}"
+								name="pak-ephemeral-{user?.id ?? 'tagged'}"
 								disabled={disableCreate}
 								class="checkbox"
 								type="checkbox"
@@ -163,8 +163,8 @@
 						</label>
 						<label class="flex items-center space-x-2">
 							<input
-								id="pak-reusable-{user.id}"
-								name="pak-reusable-{user.id}"
+								id="pak-reusable-{user?.id ?? 'tagged'}"
+								name="pak-reusable-{user?.id ?? 'tagged'}"
 								disabled={disableCreate}
 								class="checkbox"
 								type="checkbox"
@@ -185,7 +185,7 @@
 							<span class="hidden sm:inline ml-1">{$_('common.cancel')}</span>
 						</button>
 						<button
-							disabled={disableCreate}
+							disabled={disableCreate || !expires || (!user && !tags.length)}
 							class="btn btn-sm variant-filled-success flex-1 sm:flex-none"
 							onclick={async () => {
 								disableCreate = true;
@@ -205,7 +205,7 @@
 										App.preAuthKeys.value.push(preAuthKey);
 									}
 								} catch (e) {
-									debug(e);
+									toastError($_('settings.operationFailed'), ToastStore, e instanceof Error ? e : undefined);
 								} finally {
 									showCreate = false;
 									disableCreate = false;
@@ -224,7 +224,7 @@
 	</div>
 	{#snippet childBottom()}
 		<div class="grid grid-cols-12 col-span-12 pt-4">
-			{#each preAuthKeys as preAuthKey}
+			{#each preAuthKeys as preAuthKey (preAuthKey.id)}
 				<CardSeparator />
 				<UserListPreAuthKey {preAuthKey} />
 			{/each}

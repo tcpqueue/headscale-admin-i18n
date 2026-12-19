@@ -89,7 +89,6 @@
 		'autogroup:self',
 		'autogroup:member',
 		'autogroup:tagged',
-		'autogroup:admin',
 		'autogroup:internet',
 	];
 	const autogroupOptions = $derived(toOptions(autogroupNames));
@@ -117,7 +116,7 @@
 		srcNewType == "host" ? hostNamesOptions :
 		srcNewType == "group" ? groupNamesOptions:
 		srcNewType == "tag" ? tagNamesOptions:
-		srcNewType == "autogroup" ? autogroupOptions :
+		srcNewType == "autogroup" ? toOptions([...autogroupNames, 'autogroup:danger-all']) :
 		undefined
 	)
 

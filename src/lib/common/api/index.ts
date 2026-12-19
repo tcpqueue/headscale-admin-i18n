@@ -1,4 +1,5 @@
 export * from './base';
+export * from './auth';
 export * from './create';
 export * from './delete';
 export * from './modify';

@@ -1,5 +1,5 @@
 import type { Node, User, PreAuthKey, ApiKey } from './types';
-import { getPolicy } from './api';
+import { getApiKeys, getPolicy } from './api';
 import { App } from '$lib/States.svelte';
 
 export type ExportFormat = 'json' | 'csv' | 'yaml';
@@ -74,7 +74,7 @@ function flattenNode(node: Node) {
 		id: node.id,
 		name: node.name,
 		givenName: node.givenName,
-		user: node.user.name,
+		user: node.user?.name ?? '',
 		ipAddresses: node.ipAddresses.join('; '),
 		online: node.online,
 		lastSeen: node.lastSeen || '',
@@ -104,7 +104,7 @@ function flattenPreAuthKey(key: PreAuthKey) {
 	return {
 		id: key.id,
 		key: key.key,
-		user: key.user.name,
+		user: key.user?.name ?? '',
 		reusable: key.reusable,
 		ephemeral: key.ephemeral,
 		used: key.used,
@@ -151,17 +151,11 @@ export async function exportHeadscaleData(options: ExportOptions) {
 	}
 
 	if (options.resources.includes('apiKeys')) {
-		// API Keys need to be fetched separately if not already in App state
-		// For now, we'll skip this or require it to be fetched beforehand
-		// exportData.apiKeys = await getApiKeys();
+		exportData.apiKeys = await getApiKeys();
 	}
 
 	if (options.resources.includes('policy')) {
-		try {
-			exportData.policy = await getPolicy();
-		} catch (error) {
-			console.error('Failed to export policy:', error);
-		}
+		exportData.policy = await getPolicy();
 	}
 
 	const filename = `headscale-export-${timestamp}`;
@@ -197,7 +191,7 @@ export async function exportHeadscaleData(options: ExportOptions) {
 					`${filename}-apiKeys.csv`
 				);
 			}
-			// Policy is not suitable for CSV export
+			if (exportData.policy) downloadCSV([{ policy: exportData.policy }], filename + '-policy.csv');
 			break;
 
 		case 'yaml':

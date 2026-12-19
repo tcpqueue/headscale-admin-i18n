@@ -6,44 +6,47 @@ headscale-admin is still in active development and will evolve in tandem with he
 
 [![Star History Chart](https://api.star-history.com/svg?repos=goodieshq/headscale-admin&type=Timeline&size=mobile)](https://star-history.com/#goodieshq/headscale-admin&Timeline)
 
-### Known Issues
+### Headscale v0.29.8
 
-- No known issues at this time.
+This build targets the [official v0.29.8 HTTP API](https://github.com/juanfont/headscale/blob/v0.29.8/proto/headscale/v1/headscale.proto).
+Use the Headscale server origin as the API URL. Leaving it empty selects the current origin.
+The browser verifies the key on startup. "Remember" uses local storage, otherwise the key lives in the tab's session storage. Use a trusted HTTPS origin and clear the saved key on shared computers. Clearing a browser key does not revoke it on the server.
 
-### Securing headscale-admin
+* Node registration uses the authentication ID or registration URL. Approve and reject are separate operations for pending authentication requests. The debug node endpoint is used only by isolated tests.
+* Policy writes run the server check first. File-based policies must still be changed on the server. The JSON editor supports grants, tests, sshTests, nodeAttrs and other sections. Form edits retain unrecognized fields. Reformatting JSON removes comments.
+* Pre-auth key lists return masked prefixes. Copy new secrets before leaving the session. The deploy page only offers usable keys with complete values.
+* Headscale handles exit routes as an IPv4 and IPv6 pair. IP backfill is a network-wide operation. The local preview cannot predict all changes.
+* Docker and Compose examples below describe the original upstream deployment. They do not publish or install this modified build.
 
-Please note that headscale-admin is an entirely stateless application. The static files hosted on a server do not perform any interaction with the headscale API or backend. headscale-admin only provides the application scaffolding which facilitates interactions from the client's browser to the headscale API. There are no sessions, API tokens, or any other sensitive information passed to or from the web server hosting headscale-admin. For this reason, security beyond SSL certificates is unnecessary, though you may choose to do so simply for the sake of hiding the application. Any static headscale UI offers functionality that can be trivially replicated with cURL or other web request utilities. **The security of headscale lies in your API token being securely preserved.** That said, here are some common recommendations:
-- Using proper TLS (e.g. using a frontend proxy) to protect headscale-admin can successfully prevent HTML injection of the application in an active MITM attack. This is highly recommended.
-- If you decide to host headscale-admin on a different subdomain than headscale, please make sure you allow your headscale-admin domain in the CORS headers of headscale to allow the requests.
-- Password protection or SSO is not required to secure headscale-admin. All API key information is solely stored on your browser and is not found in cookies or session information, but you may want to obscure the fact that you have an admin utility in place just for increased anonymity. This does not prevent an attacker from using a compromised API key from interacting with your headscale API, so ensure that your keys stay protected.
+#### Verify this build
 
+With Node.js 22, run these commands from the repository root. The integration suite starts its own local Headscale process using a temporary SQLite database. Set HEADSCALE_BIN to the path of the official Linux v0.29.8 executable to include it. Browser tests intercept all requests and use dummy credentials.
+
+```sh
+npm ci
+npm run check
+HEADSCALE_BIN=/path/to/headscale npm test -- --run
+ENDPOINT=/admin npm run build
+npx playwright install chromium --only-shell
+npm run test:browser
+```
 
 ### Building
 
 headscale-admin was built using the [Skeleton](https://github.com/skeletonlabs/skeleton) framework on top of [SvelteKit](https://svelte.dev/tutorial/kit/introducing-sveltekit) + [TailwindCSS](https://tailwindcss.com/). It uses svelte/adapter-static to produce only static files when built. They can be hosted on nearly any server or environment as they are not contingent upon any specific runtime library.
 
 #### Endpoint
-**Note:** If you are building headscale-admin from source and want to host it on an endpoint other than the base of the domain, (e.g. `headscale.example.com/admin`) then you must set the `ENDPOINT` environment variable when building. Otherwise, it will default to expecting to be hosted on the root path "myheadscale.com/" and redirects and resource loading will not work correctly if you place them in a child folder. Once built, it is recommended to rename the `build` directory to the same name as your `$ENDPOINT` variable so the requests can follow the folder structure and not have to be stripped or rewritten by a front end proxy. The provided Dockerfile shows this in practice.
+The default static path is `/admin`. Set `ENDPOINT` before building to choose another path. Serve the contents of `build/` at that path and fall back to its index.html for client-side routes. Keep the Headscale API outside that fallback.
 
 The default endpoint for the [headscale-admin Docker container](https://hub.docker.com/r/goodieshq/headscale-admin) is always `/admin` as this does not clash with any URL endpoints provided by the headscale API and can safely be hosted on the same subdomain.
 
 #### Clone the repository
 
-Clone a specific version without code history
-
-```
-git clone --depth 1 --branch <version> https://github.com/GoodiesHQ/headscale-admin
-```
-
-Alternatively, you can just clone the main branch for the latest release or `git checkout <version>` for a specific version.
-
-```
-git clone https://github.com/GoodiesHQ/headscale-admin
-```
+Use the supplied source archive for this build. The original project is [serein-213/headscale-admin-il18n](https://github.com/serein-213/headscale-admin-il18n).
 
 #### Set your ENDPOINT
 
-If something other than the default '/' is desired, then set your `ENDPOINT` environment variable. The docker container uses the "/admin" endpoint by default, so that is what is shown in the examples.
+If something other than the default '/admin' is desired, then set your `ENDPOINT` environment variable. The docker container uses the "/admin" endpoint by default, so that is what is shown in the examples.
 
 Bash:
 

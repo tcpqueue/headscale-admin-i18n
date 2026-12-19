@@ -65,21 +65,13 @@
 												return
 											}
 											if (isUser(item)) {
-												const oldName = item.name
-												const u = await renameUser(item, newName);
-												for (let i = 0; i < App.users.value.length; i++) {
-													if (App.users.value[i].id == u.id) {
-														App.users.value[i].name = u.name;
-														break;
-													}
-												}
-												for (let i = 0; i < App.preAuthKeys.value.length; i++) {
-													if (App.preAuthKeys.value[i].user.name === oldName) {
-														App.preAuthKeys.value[i].user.name = u.name;
-														break;
-													}
+												const user = await renameUser(item, newName);
+												App.updateValue(App.users, user);
+												for (const resource of [...App.preAuthKeys.value, ...App.nodes.value]) {
+													if (resource.user?.id === user.id) resource.user = user;
 												}
 											}
+											break;
 										case 'node':
 											if(newName === ''){
 												toastError($_('cards.nodeNameEmpty'), ToastStore)

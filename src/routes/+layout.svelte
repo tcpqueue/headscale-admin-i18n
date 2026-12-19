@@ -57,6 +57,30 @@
 	let appReady = $state(false);
 	let showLanguageGate = $state(false);
 	let booting = $state(false);
+	const handleError = createPopulateErrorHandler(ToastStore);
+
+	// Keep a single polling loop across route changes. Avoid concurrent requests
+	// on slow servers, and stop retrying a key rejected by Headscale.
+	$effect(() => {
+		if (!appReady || showLanguageGate || !App.hasApi || App.apiKeyInfo.value.authorized === false) return;
+		const interval = Math.max(1000, Number(App.apiTtl.value) || 10000);
+		let cancelled = false;
+		let timer = setTimeout(refresh, interval);
+		async function refresh() {
+			await App.populateAll(handleError);
+			if (!cancelled) timer = setTimeout(refresh, interval);
+		}
+		return () => {
+			cancelled = true;
+			clearTimeout(timer);
+		};
+	});
+
+	$effect(() => {
+		if (appReady && !showLanguageGate && !App.hasValidApi && $page.route.id !== '/settings') {
+			void goto(`${base}/settings/`, { replaceState: true });
+		}
+	});
 
 	async function initializeApp() {
 		if (booting) {
@@ -69,12 +93,8 @@
 			locale.set(App.language.value);
 			await waitLocale();
 			setTheme(App.theme.value || 'skeleton');
-			await App.populateAll(createPopulateErrorHandler(ToastStore), true);
+			await App.populateAll(handleError);
 			appReady = true;
-
-			if (!App.hasValidApi) {
-				goto(`${base}/settings`);
-			}
 		} finally {
 			booting = false;
 		}
@@ -83,6 +103,7 @@
 	async function handleLanguageSelected(language: SupportedLocale) {
 		App.language.value = language;
 		locale.set(language);
+		appReady = false;
 		showLanguageGate = false;
 		await waitLocale();
 		await initializeApp();
@@ -91,7 +112,7 @@
 	onMount(async () => {
 		await waitLocale();
 
-		if (!hasStoredLocalePreference()) {
+		if (!hasStoredLocalePreference() && !App.hasApi) {
 			setTheme(App.theme.value || 'skeleton');
 			showLanguageGate = true;
 			appReady = true;
@@ -139,7 +160,7 @@
 							</span>
 						</button>
 						<strong class="text-lg md:text-xl uppercase truncate">{$isLoading ? 'Headscale-Admin' : $_('app.title')}</strong>
-						<span class="text-[10px] md:text-sm lowercase opacity-50 ml-1 mt-1">{version}</span>
+						<span class="text-[10px] md:text-sm lowercase opacity-50 ml-1 mt-1">API v{version}</span>
 					</div>
 				</svelte:fragment>
 

@@ -22,12 +22,12 @@
 
 	function createFilter(user_id: string) {
 		return (pak: PreAuthKey) => {
-			return pak.user.id === user_id && !(pak.used && !pak.reusable) && !isExpired(pak.expiration);
+			return (pak.user?.id ?? 'tagged') === user_id && !pak.key.includes('*') && !(pak.used && !pak.reusable) && !isExpired(pak.expiration);
 		};
 	}
 
 	// $: deployment = defaultDeployment();
-	let deployment: Deployment = $state(App.deploymentDefaults.value);
+	let deployment: Deployment = $state({ ...$state.snapshot(App.deploymentDefaults.value), preAuthKey: '', preAuthKeyUser: '' });
 
 	let craftCommand = (d: Deployment) => {
 		const cmd = ['tailscale up --login-server=' + (App.apiUrl.value || page.url.origin)];
@@ -39,7 +39,7 @@
 		d.operator && d.operatorValue != '' && cmd.push('--operator=' + d.operatorValue);
 		d.forceReauth && cmd.push('--force-reauth');
 		d.sshServer && cmd.push('--ssh');
-		d.usePreAuthKey && d.preAuthKey !== '' && cmd.push('--auth-key=' + d.preAuthKey);
+		d.usePreAuthKey && App.preAuthKeys.value.some(key => key.key === d.preAuthKey && createFilter(d.preAuthKeyUser)(key)) && cmd.push('--auth-key=' + d.preAuthKey);
 		d.unattended && cmd.push('--unattended')
 
 		// advertise
@@ -120,6 +120,7 @@
 			<div class="flex flex-col gap-2">
 				<select id="deploy-preauthkey-user" name="deploy-preauthkey-user" bind:value={deployment.preAuthKeyUser} class="input rounded-md">
 					<option value=""></option>
+					<option value="tagged">{$_('users.taggedKeys')}</option>
 					{#each App.users.value as user}
 						<option value={user.id}>{user.name}</option>
 					{/each}

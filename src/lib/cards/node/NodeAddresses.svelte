@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CardListEntry from '../CardListEntry.svelte';
+	import { _ } from 'svelte-i18n';
 	import type { Node } from '$lib/common/types';
 
 	type NodeAddressesProps = {
@@ -9,7 +10,7 @@
 	let { node }: NodeAddressesProps = $props()
 </script>
 
-<CardListEntry title="IP Addresses:" top>
+<CardListEntry title={$_('cards.ipAddresses')} top>
 	<div class="grid grid-cols-1">
 		{#each node.ipAddresses as ipAddress}
 			<div>{ipAddress}</div>

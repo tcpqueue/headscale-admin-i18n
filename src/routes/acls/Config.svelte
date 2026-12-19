@@ -3,7 +3,7 @@
 	import { ACLBuilder, saveConfig, type ACL } from "$lib/common/acl.svelte";
     import { isTextContent, JSONEditor, Mode, type TextContent } from 'svelte-jsoneditor'
     import 'svelte-jsoneditor/themes/jse-theme-dark.css'
-	import { getPolicy } from "$lib/common/api";
+	import { checkPolicy, getPolicy } from "$lib/common/api";
 	import { debug } from "$lib/common/debug";
 	import { toastError, toastSuccess } from "$lib/common/funcs";
 	import { _ } from 'svelte-i18n';
@@ -46,8 +46,12 @@
     */
 
     function applyConfig(config: TextContent) {
-        acl = ACLBuilder.fromPolicy(config.text)
-        editing = false
+        try {
+            acl = ACLBuilder.fromPolicy(config.text)
+            editing = false
+        } catch (error) {
+            toastError($_('acls.configLoadFailed'), ToastStore, error instanceof Error ? error : undefined)
+        }
     }
 
     function resetConfig() {
@@ -81,6 +85,17 @@
 
 <CardListPage>
 	<div class="mb-2">
+		<button class="btn-sm rounded-md variant-soft-primary disabled:opacity-50" disabled={loading} onclick={async () => {
+			loading = true
+			try {
+				await checkPolicy(editing ? aclEditJSON.text : aclJSON)
+				toastSuccess($_('acls.checked'), ToastStore)
+			} catch (error) {
+				toastError($_('acls.checkFailed'), ToastStore, error instanceof Error ? error : undefined)
+			} finally {
+				loading = false
+			}
+		}}>{$_('acls.check')}</button>
 		<button disabled={loading || editing} class="btn-sm rounded-md variant-filled-success disabled:opacity-50 w-32" onclick={() => { 
             saveConfig(acl, ToastStore, {setLoadingTrue: () => { loading = true}, setLoadingFalse: ()=> { loading = false }})
         }}>

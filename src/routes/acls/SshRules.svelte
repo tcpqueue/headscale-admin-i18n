@@ -51,7 +51,7 @@
 		acl.createSshRule(ACLBuilder.DefaultSshRule())
 		if (acl.ssh !== undefined){
 			debug("created new SSH rule at index " + (acl.ssh.length - 1).toString())
-			toastSuccess($_('acls.sshRuleCreated', { values: { count: acl.acls.length } }), ToastStore)
+			toastSuccess($_('acls.sshRuleCreated', { values: { count: acl.ssh.length } }), ToastStore)
 		}
 	}
 </script>

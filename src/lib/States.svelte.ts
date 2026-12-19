@@ -1,10 +1,12 @@
 import { Mutex } from 'async-mutex';
 
 import { browser } from '$app/environment';
-import type { User, Node, PreAuthKey, ApiKeyInfo, ApiApiKeys, Deployment } from '$lib/common/types';
+import type { User, Node, PreAuthKey, ApiKeyInfo, ApiKey, Deployment } from '$lib/common/types';
 import { getUsers, getPreAuthKeys, getNodes } from '$lib/common/api/get';
 import type { ToastStore } from '@skeletonlabs/skeleton';
-import { apiGet } from './common/api';
+import { verifyCredentials } from './common/api/base';
+import { isCurrentKey, restoreCredentials, storeCredentials, type Credentials } from './common/credentials';
+import { ApiAuthErrorUnauthorized } from './common/errors';
 import { setPolicy } from '$lib/common/api/modify';
 import type { ACLBuilder } from '$lib/common/acl.svelte';
 import { arraysEqual, clone, toastError, toastWarning } from './common/funcs';
@@ -100,13 +102,14 @@ export class StateLocal<T> {
             let initialSaveSkipped = false;
             $effect.root(()=>{
                 $effect(()=>{
+                    const value = this.#value;
                     if (!saveDefaultOnInit && !hasStoredValue && !initialSaveSkipped) {
                         initialSaveSkipped = true;
                         return;
                     }
 
                     initialSaveSkipped = true;
-                    this.save(this.#value);
+                    this.save(value);
                 })
             })
         }
@@ -160,38 +163,75 @@ export class HeadscaleAdmin {
         false,
     )
 
-    // api info
-    apiValid = $state<boolean>(false);
-    apiUrl = new StateLocal<string>('apiUrl', '');
-    
-    #apiKey = new StateLocal<string>('apiKey', '');
-    #apiKeySession = new StateLocal<string>('apiKey', '', undefined, true);
+    // Restore a single snapshot. Reading reactive state must not move credentials
+    // between storage areas, and a cached authorization result is never trusted.
+    #initial = browser ? restoreCredentials(localStorage, sessionStorage, location.origin)
+        : { apiUrl: '', apiKey: '', remember: true };
+    apiUrl = new State(this.#initial.apiUrl);
+    apiKey = new State(this.#initial.apiKey);
+    apiRememberMe = new State(this.#initial.remember);
+    apiTtl = new StateLocal<number>('apiTTL', 10000);
+    apiKeyInfo = new State<ApiKeyInfo>({
+        authorized: null, expires: '', informedUnauthorized: false, informedExpiringSoon: false,
+    });
+    hasApi = $derived(Boolean(this.apiKey.value && this.apiUrl.value));
+    hasValidApi = $derived(this.hasApi && this.apiKeyInfo.value.authorized === true);
+    revision = 0;
+    #refresh?: Promise<void>;
 
-    get apiKey(): StateLocal<string> {
-        const key = this.apiRememberMe.value ? this.#apiKey : this.#apiKeySession;
-        // If we switched from remember to not remember, or vice versa, ensure the key is transferred
-        if (this.apiRememberMe.value && !this.#apiKey.value && this.#apiKeySession.value) {
-            this.#apiKey.value = this.#apiKeySession.value;
-            this.#apiKeySession.value = '';
-        } else if (!this.apiRememberMe.value && !this.#apiKeySession.value && this.#apiKey.value) {
-            this.#apiKeySession.value = this.#apiKey.value;
-            this.#apiKey.value = '';
-        }
-        return key;
+    private resetConnection() {
+        this.revision++;
+        this.#refresh = undefined;
+        this.users.value = [];
+        this.nodes.value = [];
+        this.preAuthKeys.value = [];
+        this.apiKeyInfo.value = {
+            authorized: null, expires: '', informedUnauthorized: false, informedExpiringSoon: false,
+        };
     }
 
-    apiRememberMe = new StateLocal<boolean>('apiRememberMe', true);
-    apiTtl = new StateLocal<number>('apiTTL', 10000);
-    apiKeyInfo = new StateLocal<ApiKeyInfo>('apiKeyInfo', {
-        authorized: null,
-        expires: '',
-        informedUnauthorized: false,
-        informedExpiringSoon: false,
-    })
-    hasApiKey = $derived(isInitialized() && !!this.apiKey.value)
-    hasApiUrl = $derived(isInitialized() && !!this.apiUrl.value)
-    hasApi = $derived(this.hasApiKey && this.hasApiUrl)
-    hasValidApi = $derived(this.hasApi && this.apiKeyInfo.value.authorized === true)
+    private authorize(keys: ApiKey[]) {
+        // Repair legacy mismatches once, after validation. Another tab may
+        // have changed the saved connection while this request was pending.
+        if (browser && this.#initial.apiKey) {
+            const stored = restoreCredentials(localStorage, sessionStorage, location.origin);
+            if (stored.apiKey === this.apiKey.value && stored.apiUrl === this.apiUrl.value &&
+                stored.remember === this.apiRememberMe.value) {
+                try {
+                    storeCredentials(localStorage, sessionStorage, stored);
+                } catch {
+                    // A full storage quota must not invalidate an already verified key.
+                    debug('Could not migrate saved API settings');
+                }
+            }
+            this.#initial.apiKey = '';
+        }
+        const current = keys.find(key => isCurrentKey(key.prefix, this.apiKey.value));
+        this.apiKeyInfo.value = {
+            ...this.apiKeyInfo.value, authorized: true, informedUnauthorized: false,
+            expires: current?.expiration ?? '',
+        };
+    }
+
+    async connect(credentials: Credentials) {
+        const keys = await verifyCredentials(credentials.apiUrl, credentials.apiKey);
+        storeCredentials(localStorage, sessionStorage, credentials);
+        this.#initial.apiKey = '';
+        this.resetConnection();
+        this.apiUrl.value = credentials.apiUrl;
+        this.apiKey.value = credentials.apiKey;
+        this.apiRememberMe.value = credentials.remember;
+        this.authorize(keys);
+    }
+
+    forgetKey() {
+        storeCredentials(localStorage, sessionStorage, {
+            apiKey: '', apiUrl: this.apiUrl.value, remember: this.apiRememberMe.value,
+        });
+        this.resetConnection();
+        this.#initial.apiKey = '';
+        this.apiKey.value = '';
+    }
 
     // layouts
     layoutUser = new StateLocal<LayoutStyle>('layoutUser', 'list');
@@ -274,26 +314,14 @@ export class HeadscaleAdmin {
             preAuthKeys = await getPreAuthKeys()
         }
 
-        // Keep full keys (no asterisks) for a given ID if the new one is masked
-        // This preserves the initially shown full key when API refreshes show masked version
-        preAuthKeys = preAuthKeys.map((newKey) => {
-            const existingKey = this.preAuthKeys.value.find(k => k.id === newKey.id);
-            
-            // Safety checks for key field
-            if (existingKey && 
-                newKey.key && existingKey.key &&
-                typeof newKey.key === 'string' && 
-                typeof existingKey.key === 'string') {
-                
-                // If new key is masked (has asterisks) and existing is not, keep the full key
-                if (newKey.key.includes('*') && !existingKey.key.includes('*')) {
-                    debug('Preserving full key for ID', newKey.id, '- old:', existingKey.key.substring(0, 20), 'new:', newKey.key.substring(0, 20));
-                    return existingKey;
-                }
+        // A refresh returns masked keys. Preserve only the matching secret, not stale usage or expiry.
+        const previous = new Map(this.preAuthKeys.value.map(key => [key.id, key.key]));
+        for (const key of preAuthKeys) {
+            const secret = previous.get(key.id);
+            if (secret && key.key.endsWith('***') && secret.startsWith(key.key.slice(0, -3))) {
+                key.key = secret;
             }
-            
-            return newKey;
-        });
+        }
 
         if(!arraysEqual(this.preAuthKeys.value, preAuthKeys)){
             this.preAuthKeys.value = [...preAuthKeys]
@@ -302,55 +330,38 @@ export class HeadscaleAdmin {
         return false
     }
 
-    async populateApiKeyInfo(): Promise<boolean> {
-        const { apiKeys } = await apiGet<ApiApiKeys>(`/api/v1/apikey`);
-        const myKey = apiKeys.find((key) => {
-            const cleanPrefix = key.prefix.replace(/\*+$/, '');
-            return this.apiKey.value.startsWith(cleanPrefix);
+    async populateAll(handler?: (err: unknown) => void, verify = true): Promise<void> {
+        if (!this.hasApi || this.apiKeyInfo.value.authorized === false) return;
+        if (this.#refresh) return this.#refresh;
+        const revision = this.revision;
+        const run = async () => {
+            if (verify || !this.hasValidApi) {
+                const keys = await verifyCredentials(this.apiUrl.value, this.apiKey.value);
+                if (revision !== this.revision) return;
+                this.authorize(keys);
+            }
+            const results = await Promise.allSettled([
+                this.populateUsers(), this.populateNodes(), this.populatePreAuthKeys(),
+            ]);
+            if (revision !== this.revision) return;
+            for (const result of results) {
+                if (result.status === 'rejected') {
+                    if (result.reason instanceof ApiAuthErrorUnauthorized) throw result.reason;
+                    handler?.(result.reason);
+                }
+            }
+        };
+        this.#refresh = run().catch(err => {
+            if (revision !== this.revision) return;
+            if (err instanceof ApiAuthErrorUnauthorized) {
+                this.resetConnection();
+                this.apiKeyInfo.value.authorized = false;
+            }
+            handler?.(err);
+        }).finally(() => {
+            if (revision === this.revision) this.#refresh = undefined;
         });
-
-        const apiKeyInfo = this.apiKeyInfo.value
-        apiKeyInfo.authorized = true;
-        if (myKey) {
-            apiKeyInfo.expires = myKey.expiration;
-        }
-        
-        this.apiKeyInfo.value = {...apiKeyInfo};
-        return true;
-    }
-
-    async populateAll(handler?: (err: unknown) => void, repeat: boolean = true){
-        if (this.hasApi) {
-            try {
-                await this.populateApiKeyInfo();
-            } catch (err) {
-                handler?.(err);
-            }
-
-            if (this.hasValidApi) {
-                const results = await Promise.allSettled([
-                    this.populateUsers(),
-                    this.populateNodes(),
-                    this.populatePreAuthKeys(),
-                    // this.populateRoutes(),
-                    this.populateApiKeyInfo(),
-                ]);
-
-                results.forEach((result) => {
-                    if (result.status === 'rejected') {
-                        handler?.(result.reason);
-                    }
-                });
-
-                debug('Completed all store population requests.');
-            }
-        }
-
-        if (repeat === true) {
-            setTimeout(() => {
-                this.populateAll(handler, true)
-            }, this.apiTtl.value)
-        }
+        return this.#refresh;
     }
 
     async setPolicy(acl: ACLBuilder) {
@@ -378,11 +389,6 @@ export class HeadscaleAdmin {
 export const App = new HeadscaleAdmin()
 
 
-function isInitialized(): boolean {
-    return true
-    // return typeof window !== 'undefined';
-}
-
 interface Identified {
 	id: string;
 }
@@ -395,12 +401,10 @@ const mu = new Mutex();
 
 export function informUserUnauthorized(toastStore: ToastStore) {
 	mu.runExclusive(() => {
-		App.apiKeyInfo;
 		if (App.apiKeyInfo.value.informedUnauthorized === true) {
 			return;
 		}
 		App.apiKeyInfo.value.informedUnauthorized = true;
-		App.apiKeyInfo.value.authorized = false;
 		toastError(get(_)( 'settings.unauthorizedMessage' ), toastStore);
 	});
 }

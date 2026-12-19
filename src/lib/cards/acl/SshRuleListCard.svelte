@@ -59,8 +59,6 @@
 		'autogroup:self',
 		'autogroup:member',
 		'autogroup:tagged',
-		'autogroup:admin',
-		'autogroup:internet',
 	];
 	const autogroupOptions = $derived(toOptions(autogroupNames));
 
@@ -151,6 +149,25 @@
 <ListEntry id={idx.toString()} name={$_('cards.sshRule') + " #" + (idx + 1)} logo={RawMdiSecurity} bind:open>
 	{#snippet children()}
 	<CardListContainer>
+		<label class="flex gap-2 items-center mb-3">
+			{$_('acls.sshAction')}
+			<select class="select rounded-md w-auto" value={rule.rule.action} disabled={loading} onchange={(event) => {
+				rule.rule.action = event.currentTarget.value === 'check' ? 'check' : 'accept';
+				if (rule.rule.action === 'accept') delete rule.rule.checkPeriod;
+			}}>
+				<option value="accept">accept</option>
+				<option value="check">check</option>
+			</select>
+		</label>
+		{#if rule.rule.action === 'check'}
+			<label class="flex gap-2 items-center mb-3">
+				{$_('acls.checkPeriod')}
+				<input class="input rounded-md" placeholder="12h" disabled={loading}
+					value={rule.rule.checkPeriod ?? ''} oninput={event => {
+						rule.rule.checkPeriod = event.currentTarget.value.trim() || undefined;
+					}} />
+			</label>
+		{/if}
 		<h3 class="font-mono mb-2 flex flex-row items-center">
 			<span>{$_('cards.sources')}</span>
 		</h3>

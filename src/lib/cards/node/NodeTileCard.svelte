@@ -88,8 +88,12 @@
 	</CardTileEntry>
 	<CardTileEntry title={$_('cards.user')}>
 		<div class="flex flex-row gap-3 items-center">
-			{node.user.name}
-			<OnlineUserIndicator bind:user={node.user} />
+			{#if node.user && !node.tags.length}
+				{node.user.name}
+				<OnlineUserIndicator user={node.user} />
+			{:else}
+				{node.tags.join(', ') || '—'}
+			{/if}
 		</div>
 	</CardTileEntry>
 	<CardTileEntry title={$_('cards.ipv4Address')}>

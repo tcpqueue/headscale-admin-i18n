@@ -49,7 +49,7 @@ export function isNamed(item: unknown): item is Named {
 }
 
 export function isNode(item: Named): item is Node {
-	return isNamed(item) && (item as Node).user !== undefined;
+	return isNamed(item) && 'nodeKey' in item;
 }
 
 export function isUser(item: Named): item is User {
@@ -92,7 +92,7 @@ export type ApiPreAuthKey = {
 
 export class PreAuthKey {
 	constructor(
-		public user: User,
+		public user: User | null,
 		public id: string,
 		public key: string,
 		public reusable: boolean,
@@ -111,28 +111,6 @@ export class PreAuthKeys {
 	constructor(public preAuthKeys: PreAuthKey[]) { }
 }
 
-/*
-export type Route = {
-	id: string;
-	createdAt: string;
-	deletedAt: string;
-	node: Node;
-	machine: never;
-	prefix: string;
-	advertised: boolean;
-	enabled: boolean;
-	isPrimary: boolean;
-};
-
-export type ApiRoute = {
-	route: Route;
-};
-
-export type ApiRoutes = {
-	routes: Route[];
-};
-*/
-
 export type ApiPolicy = {
 	policy: string;
 	updatedAt?: string;
@@ -145,7 +123,7 @@ export type Node = {
 	discoKey: string;
 	ipAddresses: string[];
 	name: string;
-	user: User;
+	user: User | null;
 	lastSeen: string | null;
 	expiry: string | null;
 	preAuthKey: PreAuthKey | null;
@@ -171,15 +149,11 @@ export type ApiNode = {
 	node: Node;
 };
 
-export type ApiMachine = {
-	machine: Node;
-};
-
 export type ApiKey = {
 	id: string;
 	createdAt: string;
 	prefix: string;
-	expiration: string;
+	expiration: string | null;
 	lastSeen: string | null;
 };
 export type ApiApiKey = {

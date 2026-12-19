@@ -18,7 +18,7 @@
 
 	const drawerStore = getDrawerStore();
 
-	const filteredNodes = $derived(App.nodes.value.filter((n) => n.user.id == user.id));
+	const filteredNodes = $derived(App.nodes.value.filter((n) => n.user?.id == user.id));
 </script>
 
 <CardListEntry {title}>

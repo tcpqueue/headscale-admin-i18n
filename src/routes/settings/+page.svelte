@@ -6,12 +6,14 @@
 		getTimeDifferenceColor,
 		dateToStr,
 		toastSuccess,
+		toastError,
 	} from '$lib/common/funcs';
 
+	import { isCurrentKey } from '$lib/common/credentials';
 	import { page } from '$app/state';
-	import { debug } from '$lib/common/debug';
-	import { createPopulateErrorHandler } from '$lib/common/errors';
-	import type { ApiKey, ApiKeyInfo, ExpirationMessage } from '$lib/common/types';
+	import DOMPurify from 'dompurify';
+	import { ApiAuthErrorUnauthorized, createPopulateErrorHandler } from '$lib/common/errors';
+	import type { ApiKey, ExpirationMessage } from '$lib/common/types';
 	import Page from '$lib/page/Page.svelte';
 	import PageHeader from '$lib/page/PageHeader.svelte';
 	import { getToastStore, Accordion, AccordionItem, getModalStore } from '@skeletonlabs/skeleton';
@@ -30,7 +32,7 @@
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { _, locale } from 'svelte-i18n';
-	import { onMount } from 'svelte';
+
 	import { LOCALE_OPTIONS, type SupportedLocale } from '$lib/i18n';
 
 	type Settings = {
@@ -86,37 +88,25 @@
 
 		loading = true;
 		try {
-			if(settings.apiUrl === '') {
-				settings.apiUrl = page.url.origin
-			}
-			// Trim inputs to avoid common copy-paste errors
-			settings.apiUrl = settings.apiUrl.trim();
+			settings.apiUrl = settings.apiUrl.trim() || page.url.origin;
 			settings.apiKey = settings.apiKey.trim();
-
-			App.apiRememberMe.value = settings.rememberMe
-			App.apiUrl.value = settings.apiUrl
-			App.apiKey.value = settings.apiKey
-			App.apiTtl.value = settings.apiTtl * 1000
+			await App.connect({
+				apiUrl: settings.apiUrl,
+				apiKey: settings.apiKey,
+				remember: settings.rememberMe,
+			});
+			App.apiTtl.value = Math.max(1, settings.apiTtl || 10) * 1000;
 			App.debug.value = settings.debug
 			App.theme.value = settings.theme
 			App.language.value = settings.language
-			App.apiKeyInfo.value = {
-				expires: '',
-				authorized: null,
-				informedUnauthorized: false,
-				informedExpiringSoon: false,
-			};
-			
-			const handler = createPopulateErrorHandler(ToastStore);
-			await App.populateApiKeyInfo().catch(handler);
-			await App.populateAll(handler, false);
-
+			await App.populateAll(createPopulateErrorHandler(ToastStore), false);
 			if (App.hasValidApi) {
 				toastSuccess($_('settings.savedSettings'), ToastStore);
 				goto(`${base}/`);
 			}
 		} catch (err) {
-			debug(err);
+			toastError($_(err instanceof ApiAuthErrorUnauthorized
+				? 'settings.unauthorizedMessage' : 'settings.connectionFailed'), ToastStore);
 		} finally {
 			loading = false;
 		}
@@ -127,7 +117,7 @@
 		try {
 			apiKeys = await getApiKeys();
 		} catch (error) {
-			debug('Failed to load API keys:', error);
+			toastError($_('settings.operationFailed'), ToastStore, error instanceof Error ? error : undefined);
 		} finally {
 			loadingApiKeys = false;
 		}
@@ -143,32 +133,36 @@
 			ModalStore.trigger({
 				type: 'alert',
 				title: $_('settings.apiKeyCreated'),
-				body: `<code class="code break-all">${newKey}</code><br><br><small>${$_('settings.deleteApiKeyWarning')}</small>`,
+				body: `<code class="code break-all">${DOMPurify.sanitize(newKey, { ALLOWED_TAGS: [] })}</code><br><br><small>${$_('settings.copyNewKey')}</small>`,
 			});
 		} catch (error) {
-			debug('Failed to create API key:', error);
+			toastError($_('settings.operationFailed'), ToastStore, error instanceof Error ? error : undefined);
 		} finally {
 			loading = false;
 		}
 	}
 
 	async function handleDeleteApiKey(apiKey: ApiKey) {
-		const currentPrefix = App.apiKey.value.split('.')[0] || '';
-		const isDeletingCurrent = apiKey.prefix === currentPrefix;
-		
+		const isDeletingCurrent = isCurrentKey(apiKey.prefix, App.apiKey.value);
+
 		ModalStore.trigger({
 			type: 'confirm',
 			title: $_('settings.deleteApiKeyConfirm'),
-			body: `${isDeletingCurrent ? '<strong>' + $_('settings.deletingCurrentKey') + '</strong><br><br>' : ''}${$_('settings.deleteApiKeyWarning')}<br><br>Prefix: <code>${apiKey.prefix}</code>`,
+			body: `${isDeletingCurrent ? '<strong>' + $_('settings.deletingCurrentKey') + '</strong><br><br>' : ''}${$_('settings.deleteApiKeyWarning')}<br><br>ID <code>${apiKey.id}</code>`,
 			response: async (r: boolean) => {
 				if (r) {
 					loading = true;
 					try {
 						await deleteApiKey(apiKey.prefix);
+						if (isDeletingCurrent) {
+							App.forgetKey();
+							settings.apiKey = '';
+							apiKeys = [];
+						}
 						toastSuccess($_('settings.apiKeyDeleted'), ToastStore);
-						await loadApiKeys();
+						if (!isDeletingCurrent) await loadApiKeys();
 					} catch (error) {
-						debug('Failed to delete API key:', error);
+						toastError($_('settings.operationFailed'), ToastStore, error instanceof Error ? error : undefined);
 					} finally {
 						loading = false;
 					}
@@ -177,18 +171,14 @@
 		});
 	}
 
-	onMount(() => {
-		if (App.hasValidApi) {
-			loadApiKeys();
-		}
+	$effect(() => {
+		if (App.hasValidApi) void loadApiKeys();
 	});
 	
 	async function handleBackfillDryRun() {
 		loadingBackfill = true;
 		try {
-			if (App.nodes.value.length === 0) {
-				await App.populateNodes();
-			}
+			await App.populateNodes();
 			backfillChanges = App.nodes.value
 				.filter((node) => !node.ipAddresses || node.ipAddresses.length === 0)
 				.map((node) => `${node.givenName || node.name} (#${node.id}) has no assigned IP addresses`);
@@ -196,7 +186,7 @@
 				toastSuccess($_('common.noChangesNeeded'), ToastStore);
 			}
 		} catch (error) {
-			debug('Failed to run backfill dry run:', error);
+			toastError($_('settings.operationFailed'), ToastStore, error instanceof Error ? error : undefined);
 		} finally {
 			loadingBackfill = false;
 		}
@@ -206,7 +196,7 @@
 		ModalStore.trigger({
 			type: 'confirm',
 			title: $_('common.backfillNodeIPs'),
-			body: $_('common.backfillConfirmDesc') + '<br><br>' + $_('common.backfillChanges') + '<br><br>' + backfillChanges.map(c => `<code class="code text-xs">${c}</code>`).join('<br>'),
+			body: $_('common.backfillConfirmDesc') + '<br><br>' + $_('common.backfillChanges') + '<br><br>' + backfillChanges.map(c => DOMPurify.sanitize(c, { ALLOWED_TAGS: [] })).join('<br>'),
 			response: async (r: boolean) => {
 				if (r) {
 					loadingBackfill = true;
@@ -216,7 +206,7 @@
 						toastSuccess($_('common.backfillCompleted', { values: { count: applied.length } }), ToastStore);
 						backfillChanges = [];
 					} catch (error) {
-						debug('Failed to apply backfill:', error);
+						toastError($_('settings.operationFailed'), ToastStore, error instanceof Error ? error : undefined);
 					} finally {
 						loadingBackfill = false;
 					}
@@ -247,6 +237,8 @@
 				<div class="mt-1 flex items-center">
 					<input
 						id="api-key"
+						autocomplete="off"
+						spellcheck="false"
 						class="flex-1 input rounded-md"
 						type={apiKeyShow ? "text" : "password"}
 						placeholder={$_('settings.apiKeyPlaceholder')}
@@ -268,23 +260,37 @@
 					</button>
 					<button
 						type="button"
-						disabled={loading}
+						disabled={loading || !App.hasValidApi || settings.apiKey !== App.apiKey.value || settings.apiUrl !== App.apiUrl.value}
 						class="ml-2 p-2 rounded-md text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 focus:outline-none"
 						onclick={async () => {
 							loading = true;
 							try {
+								const confirmed = await new Promise<boolean>(response => ModalStore.trigger({
+									type: 'confirm',
+									title: $_('settings.refreshApiKey'),
+									body: $_('settings.rotateWarning'),
+									response,
+								}));
+								if (!confirmed) return;
 								await refreshApiKey();
-								settings.apiKey = App.apiKey.value;
-								saveSettings();
+								await loadApiKeys();
+								toastSuccess($_('settings.rotated'), ToastStore);
+							} catch (error) {
+								toastError($_('settings.operationFailed'), ToastStore, error instanceof Error ? error : undefined);
 							} finally {
+								settings.apiKey = App.apiKey.value;
 								loading = false;
 							}
 						}}
 						aria-label={$_('settings.refreshApiKey')}
+						title={$_('settings.refreshApiKey')}
 					>
 						<RawMdiOrbit />
 					</button>
 				</div>
+				{#if !loading && App.hasApi && apiKeyInfo.authorized === null}
+					<p role="status" class="mt-2 text-sm text-warning-700 dark:text-warning-300">{$_('settings.retrying')}</p>
+				{/if}
 				{#if apiKeyInfo.authorized !== null}
 					<div class="mt-2 text-sm">
 						<span class={apiKeyInfo.authorized ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}>
@@ -335,7 +341,6 @@
 															<option value={90}>90</option>
 															<option value={180}>180</option>
 															<option value={365}>365</option>
-															<option value={0}>{$_('settings.neverExpire')}</option>
 														</select>
 														<button
 															type="button"
@@ -370,12 +375,12 @@
 																<tbody>
 																	{#each apiKeys as apiKey (apiKey.id)}
 																		{@const isExpired = apiKey.expiration && new Date(apiKey.expiration) < new Date()}
-																		{@const isCurrent = apiKey.prefix === (App.apiKey.value.split('.')[0] || '')}
+																		{@const isCurrent = isCurrentKey(apiKey.prefix, App.apiKey.value)}
 																		<tr class:table-row-checked={isCurrent}>
 																			<td>
 																				<code class="code text-xs">{apiKey.prefix}</code>
 																				{#if isCurrent}
-																					<span class="badge variant-filled-success ml-2 text-xs">Current</span>
+																					<span class="badge variant-filled-success ml-2 text-xs">{$_('settings.currentKey')}</span>
 																				{/if}
 																			</td>
 																			<td class="text-sm">{dateToStr(apiKey.createdAt)}</td>
@@ -386,7 +391,7 @@
 																						{dateToStr(apiKey.expiration)}
 																					</span>
 																					{#if isExpired}
-																						<span class="badge variant-filled-error ml-2 text-xs">Expired</span>
+																						<span class="badge variant-filled-error ml-2 text-xs">{$_('common.expired')}</span>
 																					{/if}
 																				{:else}
 																					-
@@ -459,12 +464,12 @@
 													<button type="button" class="btn btn-sm rounded-md variant-ghost-primary w-full" onclick={() => console.log(JSON.stringify(App.users.value, null, 4))}>
 														{$_('settings.logUsers')}
 													</button>
-													<button type="button" class="btn btn-sm rounded-md variant-ghost-primary w-full" onclick={() => console.log(JSON.stringify(App.nodes.value, null, 4))}>
+													<button type="button" class="btn btn-sm rounded-md variant-ghost-primary w-full" onclick={() => console.log(JSON.stringify(App.nodes.value.map(({ preAuthKey, ...info }) => info), null, 4))}>
 														{$_('settings.logNodes')}
 													</button>
 												</div>
 												<div class="flex items-start justify-between space-x-4">
-													<button type="button" class="btn btn-sm rounded-md variant-ghost-primary w-full" onclick={() => console.log(JSON.stringify(App.preAuthKeys.value, null, 4))}>
+													<button type="button" class="btn btn-sm rounded-md variant-ghost-primary w-full" onclick={() => console.log(JSON.stringify(App.preAuthKeys.value.map(({ key, ...info }) => info), null, 4))}>
 														{$_('settings.logPreAuthKeys')}
 													</button>
 													<button type="button" class="btn btn-sm rounded-md variant-ghost-primary w-full" onclick={() => console.log(JSON.stringify(App.apiKeyInfo.value, null, 4))}>
@@ -549,10 +554,18 @@
 				</select>
 			</div>
 
-			<div class="flex justify-end">
+			<div class="flex justify-end gap-3">
+				{#if App.hasApi}
+					<button type="button" disabled={loading} class="btn variant-soft-surface" onclick={() => {
+						App.forgetKey();
+						apiKeys = [];
+						settings.apiKey = '';
+						apiKeyShow = false;
+					}}>{$_('settings.forgetKey')}</button>
+				{/if}
 				<button
 					type="submit"
-					disabled={loading || !settings.apiKey}
+					disabled={loading || !settings.apiKey.trim()}
 					class="btn variant-filled-primary"
 				>
 					<RawMdiContentSaveOutline class="w-5 h-5 mr-2" />

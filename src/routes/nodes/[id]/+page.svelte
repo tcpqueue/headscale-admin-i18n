@@ -1,49 +1,39 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { base } from '$app/paths';
 	import { _ } from 'svelte-i18n';
 	import Page from '$lib/page/Page.svelte';
 	import PageHeader from '$lib/page/PageHeader.svelte';
 	import NodeInfo from '$lib/cards/node/NodeInfo.svelte';
-	import type { Node } from '$lib/common/types';
 	import { getNode } from '$lib/common/api';
 	import { App } from '$lib/States.svelte';
 	
 	// icons
 	import RawMdiArrowLeft from '~icons/mdi/arrow-left';
 
-	let node = $state<Node | null>(null);
 	let loading = $state(false);
 	let notFound = $state(false);
-
 	const nodeId = $derived(page.params.id ?? '');
+	const node = $derived(App.nodes.value.find(n => n.id === nodeId));
 
-	async function loadNode() {
-		if (!nodeId) return;
-		loading = true;
-		notFound = false;
-		try {
-			const local = App.nodes.value.find((n) => n.id === nodeId);
-			if (local) {
-				node = local;
-			}
-			const fetched = await getNode(nodeId);
-			node = fetched;
-			App.updateValue(App.nodes, fetched);
-		} catch (error) {
-			notFound = true;
-		} finally {
-			loading = false;
-		}
-	}
-
-	onMount(loadNode);
-
+	// Fetch once per route. Updates to the shared node list must not retrigger the request.
 	$effect(() => {
-		if (nodeId) {
-			loadNode();
-		}
+		const id = nodeId;
+		const controller = new AbortController();
+		notFound = !/^\d+$/.test(id);
+		if (notFound) return;
+		loading = true;
+		untrack(() => getNode(id, { signal: controller.signal })).then(fetched => {
+			if (controller.signal.aborted) return;
+			if (App.nodes.value.some(n => n.id === id)) App.updateValue(App.nodes, fetched);
+			else App.nodes.value.push(fetched);
+		}).catch(() => {
+			if (!controller.signal.aborted) notFound = true;
+		}).finally(() => {
+			if (!controller.signal.aborted) loading = false;
+		});
+		return () => controller.abort();
 	});
 </script>
 

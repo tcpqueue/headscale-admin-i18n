@@ -22,7 +22,7 @@ export type HAMeta = {
 }
 
 export function normHAMeta(meta: Partial<HAMeta>): HAMeta {
-    let def = HAMetaDefault
+    const def = HAMetaDefault
     return {
         name: meta.name ?? def.name,
         open: meta.open ?? def.open,
@@ -42,7 +42,9 @@ export type AclPolicy = {
     dst: string[],
 }
 export type AclSshRule = {
-    action: 'accept',
+    action: 'accept' | 'check',
+    checkPeriod?: string,
+    acceptEnv?: string[],
     src: string[],
     dst: string[],
     users: string[],
@@ -74,6 +76,11 @@ export class ACLBuilder implements ACL {
     acls = $state<AclPolicies>([])
     ssh = $state<AclSshRules | undefined>(undefined)
 
+    // Keep sections edited through JSON (grants, tests, nodeAttrs, autoApprovers…).
+    // Headscale differentiates a missing acls block from an explicit empty list.
+    private extra: Record<string, unknown> = {}
+    private present = new Set(['groups', 'tagOwners', 'hosts', 'acls', 'ssh'])
+
     constructor(
         groups: AclGroups,
         tagOwners: AclTagOwners,
@@ -89,13 +96,14 @@ export class ACLBuilder implements ACL {
     }
 
     JSON(space: number = 0): string {
-        return JSON.stringify({
-            groups: this.groups,
-            tagOwners: this.tagOwners,
-            hosts: this.hosts,
-            acls: this.acls,
-            ssh: this.ssh,
-        }, null, space)
+        const policy: Record<string, unknown> = { ...this.extra }
+        for (const key of ['groups', 'tagOwners', 'hosts', 'acls', 'ssh'] as const) {
+            const value = this[key]
+            if (value && (this.present.has(key) || Object.keys(value).length)) {
+                policy[key] = value
+            }
+        }
+        return JSON.stringify(policy, null, space)
     }
 
     static emptyACL(): ACLBuilder {
@@ -104,7 +112,7 @@ export class ACLBuilder implements ACL {
 
     static defaultACL(): ACLBuilder {
         return new ACLBuilder({}, {}, {}, [{
-            "#ha-meta": HAMetaDefault,
+            "#ha-meta": { ...HAMetaDefault },
             action: "accept",
             src: ["*"],
             dst: ["*:*"],
@@ -113,7 +121,7 @@ export class ACLBuilder implements ACL {
 
     static addPolicyMeta(policy: AclPolicy): boolean {
         if (policy["#ha-meta"] === undefined) {
-            policy["#ha-meta"] = HAMetaDefault
+            policy["#ha-meta"] = { ...HAMetaDefault }
         }
         return policy["#ha-meta"] !== undefined
     }
@@ -123,16 +131,15 @@ export class ACLBuilder implements ACL {
             return this.fromPolicy(JWCC.parse<ACL>(acl))
         }
 
-        const ssh = acl.ssh ? [...acl.ssh] : []
-
-        const builder = new ACLBuilder(
-            { ...acl.groups },
-            { ...acl.tagOwners },
-            { ...acl.hosts },
-            [...acl.acls],
-            [...ssh],
-        )
-        builder.normalize()
+        if (!acl || typeof acl !== 'object' || Array.isArray(acl)) throw new Error('Expected a policy object')
+        const { groups = {}, tagOwners = {}, hosts = {}, acls = [], ssh = [], ...extra } = acl
+        if (!Array.isArray(acls) || !Array.isArray(ssh)) throw new Error('Expected rule lists')
+        for (const section of [groups, tagOwners, hosts]) {
+            if (!section || typeof section !== 'object' || Array.isArray(section)) throw new Error('Expected a policy map')
+        }
+        const builder = new ACLBuilder(groups, tagOwners, hosts, acls, ssh)
+        builder.extra = extra
+        builder.present = new Set(Object.keys(acl))
         return builder
     }
 
@@ -622,9 +629,10 @@ export class ACLBuilder implements ACL {
 
     createPolicy(policy: AclPolicy) {
         if (policy["#ha-meta"] === undefined) {
-            policy["#ha-meta"] = HAMetaDefault
+            policy["#ha-meta"] = { ...HAMetaDefault }
         }
 
+        this.present.add('acls')
         this.acls.push(policy)
     }
 
@@ -645,7 +653,7 @@ export class ACLBuilder implements ACL {
 
     public static EmptyPolicy(): AclPolicy {
         return {
-            "#ha-meta": HAMetaDefault,
+            "#ha-meta": { ...HAMetaDefault },
             action: "accept",
             proto: undefined,
             src: [],
@@ -655,7 +663,7 @@ export class ACLBuilder implements ACL {
 
     public static DefaultPolicy(): AclPolicy {
         return {
-            "#ha-meta": HAMetaDefault,
+            "#ha-meta": { ...HAMetaDefault },
             action: "accept",
             proto: undefined,
             src: ["*"],
@@ -682,12 +690,7 @@ export class ACLBuilder implements ACL {
 
     setPolicy(idx: number, policy: AclPolicy) {
         this.validatePolicyIndex(idx)
-        this.acls[idx] = {
-            action: policy.action,
-            proto: policy.proto,
-            src: policy.src,
-            dst: policy.dst,
-        }
+        this.acls[idx] = { ...this.acls[idx], ...policy }
     }
 
     delPolicy(idx: number) {
@@ -776,12 +779,7 @@ export class ACLBuilder implements ACL {
     setSshRule(idx: number, rule: AclSshRule) {
         this.validateSshRuleIndex(idx)
         if (this.ssh !== undefined) {
-            this.ssh[idx] = {
-                action: rule.action,
-                src: rule.src,
-                dst: rule.dst,
-                users: rule.users,
-            }
+            this.ssh[idx] = { ...this.ssh[idx], ...rule }
         }
     }
 

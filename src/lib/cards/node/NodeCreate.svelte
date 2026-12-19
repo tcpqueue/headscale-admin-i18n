@@ -1,74 +1,100 @@
 <script lang="ts">
-	import { createNode } from '$lib/common/api';
-	import { debug } from '$lib/common/debug';
+	import { createNode, parseAuthId, resolveAuth } from '$lib/common/api';
 	import { toastError, toastSuccess, focus } from '$lib/common/funcs';
-	import { getToastStore } from '@skeletonlabs/skeleton';
-
-	import RawMdiCheckCircleOutline from '~icons/mdi/check-circle-outline';
-
+	import { getToastStore, getModalStore } from '@skeletonlabs/skeleton';
 	import { App } from '$lib/States.svelte';
 	import { _ } from 'svelte-i18n';
 
-	type NodeCreateProps = {
-		show: boolean,
-	}
-
-	let { show = $bindable(false) }: NodeCreateProps = $props()
-
-	let nodekey = $state('');
+	let { show = $bindable(false) }: { show: boolean } = $props();
+	let authId = $state('');
 	let username = $state('');
+	let action = $state<'register' | 'approve' | 'reject'>('register');
 	let loading = $state(false);
 	const ToastStore = getToastStore();
+	const ModalStore = getModalStore();
 
-	async function newNode() {
-		if (nodekey == '' || username == '') {
-			toastError($_('common.usernameAndKeyRequired'), ToastStore);
+	async function submit(event: SubmitEvent) {
+		event.preventDefault();
+		if (loading) return;
+		let id: string;
+		try {
+			id = parseAuthId(authId);
+		} catch {
+			toastError($_('common.invalidAuthId'), ToastStore);
 			return;
 		}
+		const decision = action;
 		loading = true;
 		try {
-			// create the node
-			const n = await createNode(nodekey, username);
-
-			// append to the store
-			App.nodes.value.push(n)
-
-			// success message
-			toastSuccess($_('common.createdNode') + ' "' + n.name + '"', ToastStore);
-
-			// no longer needed
+			if (decision === 'register') {
+				const node = await createNode(id, username);
+				App.nodes.value = [...App.nodes.value.filter((n) => n.id !== node.id), node];
+				toastSuccess($_('common.createdNode') + ' "' + node.name + '"', ToastStore);
+			} else {
+				const ok = await new Promise<boolean>((response) =>
+					ModalStore.trigger({
+						type: 'confirm',
+						title: decision === 'approve' ? $_('common.approveAuth') : $_('common.rejectAuth'),
+						body: $_('common.confirmAuth') + '<br><code>' + id + '</code>',
+						response,
+					}),
+				);
+				if (!ok) return;
+				await resolveAuth(id, decision);
+				toastSuccess($_('common.authProcessed'), ToastStore);
+			}
 			show = false;
+			authId = '';
 			username = '';
 		} catch (error) {
-			if (error instanceof Error) {
-				debug(error);
-				toastError($_('common.failedCreateNode'), ToastStore, error);
-			}
+			toastError(
+				$_('settings.operationFailed'),
+				ToastStore,
+				error instanceof Error ? error : undefined,
+			);
 		} finally {
 			loading = false;
 		}
 	}
 </script>
 
-<div class="flex w-full">
-	<form onsubmit={newNode} class="w-full flex flex-row space-x-4">
-		<input
-			id="node-create-key"
-			name="node-create-key"
-			class="input rounded-md w-full md:w-1/2 lg:w-1/3"
-			type="text"
-			placeholder={$_('common.deviceKey')}
+<form onsubmit={submit} class="w-full flex flex-wrap gap-2">
+	<select
+		class="select rounded-md w-auto"
+		bind:value={action}
+		disabled={loading}
+		aria-label={$_('common.authAction')}
+	>
+		<option value="register">{$_('common.createNode')}</option>
+		<option value="approve">{$_('common.approveAuth')}</option>
+		<option value="reject">{$_('common.rejectAuth')}</option>
+	</select>
+	<input
+		id="node-create-key"
+		class="input rounded-md flex-1 min-w-48"
+		type="text"
+		placeholder={$_('common.deviceKey')}
+		disabled={loading}
+		bind:value={authId}
+		required
+		use:focus
+	/>
+	{#if action === 'register'}
+		<select
+			id="node-create-user"
+			class="select rounded-md w-auto"
 			disabled={loading}
-			bind:value={nodekey}
-			use:focus
-		/>
-		<select id="node-create-user" name="node-create-user" class="select rounded-md w-full md:w-1/2 lg:w-1/3" bind:value={username}>
+			aria-label={$_('common.user')}
+			required
+			bind:value={username}
+		>
+			<option value="" disabled>{$_('common.user')}</option>
 			{#each App.users.value as user}
-				<option value={user.name}>{user.name} ({$_('common.id')}: {user.id})</option>
+				<option value={user.name}>{user.name} (ID {user.id})</option>
 			{/each}
 		</select>
-		<button type="submit" class="btn btn-icon" disabled={loading}>
-			<RawMdiCheckCircleOutline />
-		</button>
-	</form>
-</div>
+	{/if}
+	<button type="submit" class="btn variant-filled-primary" disabled={loading}
+		>{$_('common.confirm')}</button
+	>
+</form>

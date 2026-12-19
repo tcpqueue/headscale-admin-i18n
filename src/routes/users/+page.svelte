@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CardListPage from '$lib/cards/CardListPage.svelte';
+	import UserListPreAuthKeys from '$lib/cards/user/UserListPreAuthKeys.svelte';
 	import UserCreate from '$lib/cards/user/UserCreate.svelte';
 	import UserListCard from '$lib/cards/user/UserListCard.svelte';
 	import UserTileCard from '$lib/cards/user/UserTileCard.svelte';
@@ -77,6 +78,10 @@
 		</button>
 	</div>
 
+	<details class="card p-4 mb-3">
+		<summary class="cursor-pointer">{$_('users.taggedKeys')} ({App.preAuthKeys.value.filter(key => !key.user).length})</summary>
+		<UserListPreAuthKeys user={null} title={$_('users.taggedKeys')} />
+	</details>
 	<Outer>
 	
 	<ExportModal bind:show={showExport} />

@@ -38,7 +38,7 @@
 				DrawerStore.close()
 			} else {
 				let msg = $_('cards.failedDeleteUser', { values: { name, id } });
-				if(App.nodes.value.some((node) => node.user.id === item.id)){
+				if(App.nodes.value.some((node) => node.user?.id === item.id)){
 					msg += $_('cards.stillHasNodes');
 				}
 				toastError(msg, ToastStore);

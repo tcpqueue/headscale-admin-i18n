@@ -55,7 +55,15 @@
     "loadingApiKeys": "正在加载 API 密钥列表...",
     "noApiKeys": "未找到 API 密钥",
     "unauthorizedMessage": "API 密钥无效或未获授权",
-    "expiringSoonMessage": "API 密钥即将到期"
+    "expiringSoonMessage": "API 密钥即将到期",
+    "connectionFailed": "验证密钥失败，请检查服务器地址和网络连接。",
+    "retrying": "暂时无法连接 API，正在自动重试…",
+    "currentKey": "当前密钥",
+    "rotated": "API 密钥已轮换",
+    "operationFailed": "操作失败",
+    "forgetKey": "清除此浏览器中的密钥",
+    "rotateWarning": "将创建一把有效期 90 天的新密钥，当前密钥随即失效。其他使用旧密钥的客户端将失去访问权限。确认轮换？",
+    "copyNewKey": "请立即复制并妥善保管，之后只能查看密钥前缀。"
   },
   "common": {
     "close": "关闭",
@@ -94,7 +102,7 @@
     "createUser": "创建用户",
     "createNode": "创建节点",
     "newUsername": "输入用户名...",
-    "deviceKey": "输入设备密钥...",
+    "deviceKey": "认证 ID 或注册链接",
     "usernameAndKeyRequired": "用户名和设备密钥均为必填项",
     "createdUser": "用户已创建",
     "createdNode": "节点已创建",
@@ -125,17 +133,23 @@
     "enterTags": "请输入标签，多个标签请用逗号分隔",
     "tagsUpdated": "已更新 {count} 个节点的标签",
     "backfillNodeIPs": "回填节点 IP",
-    "backfillNodeIPsDesc": "为尚未分配 Headscale 地址的节点补全 IP。",
-    "backfillConfirmDesc": "此操作只会补全缺失的 IP 地址，不会修改已有地址。请先确认下面的变更列表，再决定是否应用。",
-    "dryRun": "预览",
+    "backfillNodeIPsDesc": "本地检查未分配任何 IP 的节点。Headscale 执行回填时会检查全网节点。",
+    "backfillConfirmDesc": "下方仅为本地估算。Headscale 会根据配置的网段对全网节点进行回填，也可能添加或移除其他节点的 IP。",
+    "dryRun": "本地检查",
     "applyChanges": "应用更改",
-    "backfillChanges": "待应用的更改",
+    "backfillChanges": "本地估算",
     "noChangesNeeded": "无需执行任何更改",
     "backfillCompleted": "回填完成：已应用 {count} 项更改",
     "enableAll": "全部启用",
     "disableAll": "全部禁用",
     "backToNodes": "返回节点列表",
-    "notFound": "未找到对应内容"
+    "notFound": "未找到对应内容",
+    "authAction": "认证操作",
+    "approveAuth": "批准认证",
+    "rejectAuth": "拒绝认证",
+    "confirmAuth": "请核对认证请求 ID 和申请人身份后再继续。",
+    "authProcessed": "已处理认证请求",
+    "invalidAuthId": "请输入有效的 hskey-authreq- 认证 ID 或链接。"
   },
   "status": {
     "title": "系统状态",
@@ -156,7 +170,7 @@
     "validPreAuthKeys": "有效预授权密钥",
     "refreshing": "刷新中...",
     "refresh": "刷新",
-    "autoRefresh": "每 30 秒自动刷新"
+    "autoRefresh": "每 30 秒检查健康状态"
   },
   "users": {
     "title": "用户",
@@ -165,7 +179,10 @@
     "provider": "身份提供方",
     "email": "邮箱",
     "nodes": "节点",
-    "preAuthKeys": "预授权密钥"
+    "preAuthKeys": "预授权密钥",
+    "taggedKeys": "仅绑定标签的预授权密钥",
+    "expireKey": "使其过期",
+    "maskedKey": "仅能查看前缀，完整密钥需要在创建时复制。"
   },
   "nodes": {
     "title": "节点",
@@ -206,7 +223,14 @@
     "editConfig": "编辑配置",
     "applyConfig": "应用配置",
     "cancelEditing": "取消编辑",
-    "resetConfig": "重置配置"
+    "resetConfig": "重置配置",
+    "noPolicy": "数据库中尚无策略。",
+    "newPolicy": "新建空策略",
+    "check": "校验策略",
+    "checked": "Headscale 策略校验通过",
+    "checkFailed": "策略校验失败",
+    "sshAction": "SSH 操作",
+    "checkPeriod": "重新认证间隔"
   },
   "deploy": {
     "title": "部署",
@@ -340,6 +364,7 @@
     "hostDeleted": "主机 “{name}” 已删除",
     "nodes": "节点：",
     "used": "已使用",
-    "expired": "已过期"
+    "expired": "已过期",
+    "ipAddresses": "IP 地址"
   }
 }

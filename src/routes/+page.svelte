@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import CardTileContainer from '$lib/cards/CardTileContainer.svelte';
 	import CardTilePage from '$lib/cards/CardTilePage.svelte';
 	import Page from '$lib/page/Page.svelte';
 	import PageHeader from '$lib/page/PageHeader.svelte';
 	import { base } from '$app/paths';
-	import { goto } from '$app/navigation';
+	import { getToastStore } from '@skeletonlabs/skeleton';
+	import { createPopulateErrorHandler } from '$lib/common/errors';
 	import { dateToStr, isExpired } from '$lib/common/funcs';
 	import { getHealth } from '$lib/common/api';
 	import type { HealthStatus } from '$lib/common/types';
@@ -64,7 +65,7 @@
 				border: 'border-warning-600 dark:border-warning-600',
 				icon: RawMdiRouter,
 				value: App.nodes.value.reduce(
-					(acc, node) => acc + (node.availableRoutes ? node.availableRoutes.length : 0),
+					(acc, node) => acc + new Set([...node.availableRoutes, ...node.approvedRoutes]).size,
 					0,
 				),
 				path: '/routes',
@@ -94,7 +95,7 @@
 	});
 	let refreshing = $state(false);
 	let autoRefreshEnabled = $state(true);
-	let refreshInterval: any = null;
+	const handleError = createPopulateErrorHandler(getToastStore());
 
 	async function checkHealth() {
 		try {
@@ -116,31 +117,19 @@
 		try {
 			await Promise.all([
 				checkHealth(),
-				App.populateAll(() => {}, false)
+				App.populateAll(handleError)
 			]);
 		} finally {
 			refreshing = false;
 		}
 	}
 
-	function setupAutoRefresh() {
-		if (refreshInterval) clearInterval(refreshInterval);
-		if (autoRefreshEnabled) {
-			refreshInterval = setInterval(refreshAll, 30000); // 30s
-		}
-	}
-
-	onMount(async () => {
-		await refreshAll();
-		setupAutoRefresh();
-	});
-
-	onDestroy(() => {
-		if (refreshInterval) clearInterval(refreshInterval);
-	});
+	onMount(() => { void checkHealth(); });
 
 	$effect(() => {
-		setupAutoRefresh();
+		if (!autoRefreshEnabled) return;
+		const timer = setInterval(checkHealth, 30000);
+		return () => clearInterval(timer);
 	});
 </script>
 

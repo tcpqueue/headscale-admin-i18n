@@ -38,7 +38,7 @@
 	<CardSeparator />
 	<NodeAddresses {node} />
 	<CardSeparator />
-	{#if node.availableRoutes.length > 0}
+	{#if node.availableRoutes.length > 0 || node.approvedRoutes.length > 0}
 		<NodeRoutes {node} />
 		<CardSeparator />
 	{/if}

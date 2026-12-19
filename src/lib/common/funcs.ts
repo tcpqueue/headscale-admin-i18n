@@ -233,7 +233,7 @@ export function toastError(message: string, toastStore: ToastStore, error?: Erro
 		if (message.length > 0) {
 			message += ': ';
 		}
-		message += error.message;
+		message += DOMPurify.sanitize(error.message, { ALLOWED_TAGS: [] });
 	}
 	toastStore.trigger({
 		message,
@@ -419,8 +419,8 @@ export function getSortedNodes(nodes: Node[], sortMethod: string, sortDirection:
 export function filterUser(user: User, filterString: string, onlineStatus: OnlineStatus = "all"): boolean {
 	try {
 		if (
-			(onlineStatus === 'online' && !App.nodes.value.filter((n) => n.user.id === user.id).some((n) => n.online)) ||
-			(onlineStatus === 'offline' && App.nodes.value.filter((n) => n.user.id === user.id).some((n) => n.online))
+			(onlineStatus === 'online' && !App.nodes.value.filter((n) => n.user?.id === user.id).some((n) => n.online)) ||
+			(onlineStatus === 'offline' && App.nodes.value.filter((n) => n.user?.id === user.id).some((n) => n.online))
 		) {
 			return false;
 		}
@@ -492,7 +492,7 @@ export function getSortedFilteredNodes(
 	)
 	if (ignoreRouteless === true) {
 		return nodesSortedFiltered.filter((n) => {
-			return n.availableRoutes.length > 0;
+			return n.availableRoutes.length > 0 || n.approvedRoutes.length > 0;
 		})
 	}
 	return nodesSortedFiltered

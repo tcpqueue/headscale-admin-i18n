@@ -6,7 +6,10 @@
 	import RawMdiToggleSwitchOff from '~icons/mdi/toggle-switch-off';
 	// import Delete from '$lib/parts/Delete.svelte';
 	import { isExpired } from '$lib/common/funcs';
-	import { debug } from '$lib/common/debug';
+	import { toastError } from '$lib/common/funcs';
+	import { getToastStore } from '@skeletonlabs/skeleton';
+	import { _ } from 'svelte-i18n';
+	const toastStore = getToastStore();
 	import { App } from '$lib/States.svelte';
 
 	type NodeRouteProps = {
@@ -28,13 +31,7 @@
 	const subnet = $derived(node.subnetRoutes.includes(route));
 
 	// component is disabled
-	const disabled = $derived(
-		disable || // disabled by parent
-		loading || // route status is actively being changed
-		!route || // route is not advertised
-		isExpired(node.expiry || '') /* || // node is expired
-		!node.online; // node is not online */
-	)
+	const disabled = $derived(disable || loading || !route || (!approved && (!available || isExpired(node.expiry || ''))));
 </script>
 
 <div class="col-span-6 text-start items-center">
@@ -43,6 +40,8 @@
 <div class="flex flex-row col-span-6 text-end items-center justify-end">
 	<button
 		type="button"
+		aria-label={route}
+		aria-pressed={approved}
 		{disabled}
 		class="btn {approved
 			? 'text-success-700 dark:text-success-400'
@@ -56,7 +55,7 @@
 					await enableRoutes(node, route);
 				}
 			} catch (error) {
-				debug(error);
+				toastError($_('settings.operationFailed'), toastStore, error instanceof Error ? error : undefined);
 			} finally {
 				loading = false;
 			}

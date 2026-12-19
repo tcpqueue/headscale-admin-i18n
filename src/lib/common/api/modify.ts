@@ -1,11 +1,4 @@
-import type {
-	ApiNode,
-	ApiPolicy,
-	ApiUser,
-	Node,
-	PreAuthKey,
-	User,
-} from '$lib/common/types';
+import type { ApiNode, ApiPolicy, ApiUser, Node, PreAuthKey, User } from '$lib/common/types';
 import { debug } from '../debug';
 import { apiPost, apiPut } from './base';
 import type { ACLBuilder } from '../acl.svelte';
@@ -16,23 +9,17 @@ import { App } from '$lib/States.svelte';
 import { setsEqual } from '../funcs';
 
 export async function renameUser(u: User, nameNew: string): Promise<User> {
-	const path = `${API_URL_USER}/${u.id}/rename/${nameNew}`;
+	const path = `${API_URL_USER}/${u.id}/rename/${encodeURIComponent(nameNew)}`;
 	const { user } = await apiPost<ApiUser>(path, undefined);
 	debug('Renamed User from "' + u.name + '" to "' + nameNew + '"');
 	return user;
 }
 
 export async function renameNode(n: Node, nameNew: string): Promise<Node> {
-	const path = `${API_URL_NODE}/${n.id}/rename/${nameNew}`;
+	const path = `${API_URL_NODE}/${n.id}/rename/${encodeURIComponent(nameNew)}`;
 	const { node } = await apiPost<ApiNode>(path, undefined);
 	debug('Renamed Node from "' + n.givenName + '" to "' + nameNew + '"');
 	return node;
-}
-
-export async function changeNodeOwner(n: Node, newUserID: string): Promise<Node> {
-	throw new Error(
-		`Headscale 0.28.0 does not expose a public node owner reassignment endpoint (${n.id} -> ${newUserID}).`,
-	);
 }
 
 export async function expirePreAuthKey(pak: PreAuthKey) {
@@ -41,9 +28,11 @@ export async function expirePreAuthKey(pak: PreAuthKey) {
 	await apiPost(path, data);
 }
 
-export async function expireNode(n: Node, date?: string): Promise<Node> {
+export async function expireNode(n: Node, date?: string | null): Promise<Node> {
 	const params = new URLSearchParams();
-	if (date) {
+	if (date === null) {
+		params.set('disable_expiry', 'true');
+	} else if (date) {
 		params.set('expiry', date);
 	}
 	const suffix = params.size > 0 ? `?${params.toString()}` : '';
@@ -70,12 +59,8 @@ export async function enableRoutes(node: Node, ...routes: string[]): Promise<str
 		return node.approvedRoutes; // No change needed
 	}
 
-	// fix headscale bug #2637
-	const currentStatus = node.online;
-
 	const { node: nodeNew } = await apiPost<ApiNode>(path, { routes: [...newRoutes] });
 	debug(`Enabled Routes ${routes.join(', ')} for Node "${node.givenName}"`);
-	nodeNew.online = currentStatus; // Preserve online status, #2637
 	App.updateValue(App.nodes, nodeNew);
 	return nodeNew.approvedRoutes;
 }
@@ -83,42 +68,53 @@ export async function enableRoutes(node: Node, ...routes: string[]): Promise<str
 export async function disableRoutes(node: Node, ...routes: string[]): Promise<string[]> {
 	const path = `${API_URL_NODE}/${node.id}/approve_routes`;
 	const currentRoutes = new Set(node.approvedRoutes);
-	const newRoutes = new Set(node.approvedRoutes.filter((r) => !routes.includes(r)));
+	// Headscale always approves both exit routes when either one is sent.
+	const remove = new Set(routes);
+	if (remove.has('0.0.0.0/0') || remove.has('::/0')) {
+		remove.add('0.0.0.0/0');
+		remove.add('::/0');
+	}
+	const newRoutes = new Set(node.approvedRoutes.filter((route) => !remove.has(route)));
 
 	if (setsEqual(currentRoutes, newRoutes)) {
 		return node.approvedRoutes; // No change needed
 	}
 
-	// fix headscale bug #2637
-	const currentStatus = node.online;
-
 	const { node: nodeNew } = await apiPost<ApiNode>(path, { routes: [...newRoutes] });
 	debug(`Disabled Routes ${routes.join(', ')} for Node "${node.givenName}"`);
-	nodeNew.online = currentStatus; // Preserve online status, #2637
 	App.updateValue(App.nodes, nodeNew);
 	return nodeNew.approvedRoutes;
 }
 
+export async function checkPolicy(policy: string) {
+	await apiPost(API_URL_POLICY + '/check', { policy });
+}
+
 export async function setPolicy(acl: ACLBuilder) {
-	const path = `${API_URL_POLICY}`
-	await apiPut<ApiPolicy>(path, {"policy": acl.JSON(4)})
+	const policy = acl.JSON(4);
+	await checkPolicy(policy);
+	await apiPut<ApiPolicy>(API_URL_POLICY, { policy });
 }
 
 export async function refreshApiKey() {
-	const apiKeyNew = await createApiKey();
-	const apiKeyOld = App.apiKey.value
-	await expireApiKey(apiKeyOld);
-	App.apiKey.value = apiKeyNew
-	App.apiKeyInfo.value.informedExpiringSoon = false
-	App.apiKeyInfo.value.informedUnauthorized = false
+	const oldKey = App.apiKey.value;
+	const newKey = await createApiKey();
+	// Verify and store the replacement before revoking the only working key.
+	await App.connect({
+		apiUrl: App.apiUrl.value,
+		apiKey: newKey,
+		remember: App.apiRememberMe.value,
+	});
+	await expireApiKey(oldKey);
+	await App.populateAll(undefined, false);
 }
 
-export async function backfillNodeIPs(confirmed: boolean = false): Promise<string[]> {
+export async function backfillNodeIPs(confirmed: true): Promise<string[]> {
 	const params = new URLSearchParams({
 		confirmed: String(confirmed),
 	});
 	const path = `${API_URL_NODE}/backfillips?${params.toString()}`;
 	const { changes } = await apiPost<{ changes: string[] }>(path);
-	debug('BackfillNodeIPs:', confirmed ? 'Applied' : 'Dry run', '- Changes:', changes.length);
+	debug('BackfillNodeIPs:', 'Applied', '- Changes:', changes.length);
 	return changes;
 }

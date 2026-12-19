@@ -17,16 +17,11 @@
 <div class="flex flex-row items-center justify-end py-0 my-0 pl-0 ml-4">
 	{#if show}
 		<span transition:slide={{ delay: 50, axis: 'x' }} class="text-right flex space-x-2">
-			<button
-				{disabled}
+			<button type="button" {disabled}
 				onclick={async () => {
 					try {
 						disabled = true;
-						if (func.constructor.name === 'AsyncFunction') {
-							await func();
-						} else {
-							func();
-						}
+						await func();
 					} finally {
 						disabled = false;
 						show = false;
@@ -35,8 +30,7 @@
 			>
 				<RawMdiCheckCircleOutline />
 			</button>
-			<button
-				{disabled}
+			<button type="button" {disabled}
 				onclick={() => {
 					show = false;
 				}}
@@ -46,7 +40,7 @@
 		</span>
 	{/if}
 	<span class="text-error-600 dark:text-error-400 ml-2">
-		<button {disabled} onclick={() => (show = !show)}>
+		<button type="button" {disabled} onclick={() => (show = !show)}>
 			<RawMdiDelete />
 		</button>
 	</span>

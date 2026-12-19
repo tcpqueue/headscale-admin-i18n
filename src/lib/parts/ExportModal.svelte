@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { exportHeadscaleData, type ExportFormat, type ExportResource } from '$lib/common/export';
-	import { toastSuccess } from '$lib/common/funcs';
+	import { toastError, toastSuccess } from '$lib/common/funcs';
 	import { getToastStore } from '@skeletonlabs/skeleton';
 	import { _ } from 'svelte-i18n';
 	
@@ -47,7 +47,7 @@
 			show = false;
 			onclose?.();
 		} catch (error) {
-			console.error('Export failed:', error);
+			toastError($_('settings.operationFailed'), ToastStore, error instanceof Error ? error : undefined);
 		} finally {
 			loading = false;
 		}
@@ -129,6 +129,16 @@
 								disabled={loading}
 							/>
 							<span>{$_('common.preAuthKeys')}</span>
+						</label>
+						<label class="flex items-center space-x-2">
+							<input
+								type="checkbox"
+								class="checkbox"
+								checked={selectedResources.has('apiKeys')}
+								onchange={() => toggleResource('apiKeys')}
+								disabled={loading}
+							/>
+							<span>{$_('common.apiKeys')}</span>
 						</label>
 						<label class="flex items-center space-x-2">
 							<input

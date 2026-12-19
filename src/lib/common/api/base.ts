@@ -1,3 +1,5 @@
+import { API_URL_APIKEY } from './url';
+import type { ApiApiKeys } from '../types';
 import { App } from '$lib/States.svelte';
 import { ApiAuthErrorUnauthorized } from '../errors';
 import { debug } from '../debug';
@@ -16,50 +18,23 @@ function isApiError<T>(response: ApiResponse<T>): response is ApiError {
 }
 
 async function toApiResponse<T>(response: Response): Promise<T> {
-	if (!response.ok) {
-		const text = await response.text();
-		if (text === 'Unauthorized') {
-			throw new ApiAuthErrorUnauthorized();
-		}
-
-		try{
-			const data = JSON.parse(text)
-			if (isApiError(data)) {
-				throw new Error(data.message);
-			}
-		} catch(e) {
-			if (!(e instanceof SyntaxError)) {
-				throw e
-			}
-		}
-
-
-		// unspecified errors
-		throw new Error('Unspecified Error: ' + text);
+	if (response.status === 401) throw new ApiAuthErrorUnauthorized();
+	const text = await response.text();
+	if (!response.ok && text.trim() === 'Unauthorized') throw new ApiAuthErrorUnauthorized();
+	let data: ApiResponse<T>;
+	try {
+		data = JSON.parse(text);
+	} catch {
+		throw new Error('Unexpected API response (HTTP ' + response.status + ')');
 	}
-
-	const data = await response.json();
-	if (isApiError(data)) {
-		throw new Error(data.message);
-	}
-
+	if (data && isApiError(data)) throw new Error(data.message);
+	if (!response.ok || data == null) throw new Error('HTTP ' + response.status);
 	return data as T;
 }
 
-function headers(): { headers: HeadersInit } {
-	if (typeof window === 'undefined') {
-		return { headers: {} };
-	}
-	return {
-		headers: {
-			Authorization: 'Bearer ' + App.apiKey.value,
-			Accept: 'application/json',
-		},
-	};
-}
-
 function mergeHeaders(initHeaders?: HeadersInit, includeJsonBody: boolean = false): Headers {
-	const result = new Headers(headers().headers);
+	const result = new Headers({ Accept: 'application/json' });
+	if (App.apiKey.value) result.set('Authorization', 'Bearer ' + App.apiKey.value);
 
 	if (initHeaders !== undefined) {
 		const provided = new Headers(initHeaders);
@@ -75,8 +50,7 @@ function mergeHeaders(initHeaders?: HeadersInit, includeJsonBody: boolean = fals
 	return result;
 }
 
-export function toUrl(path: string): string {
-	let base = App.apiUrl.value;
+export function toUrl(path: string, base = App.apiUrl.value): string {
 	if (!base && typeof window !== 'undefined') {
 		base = window.location.origin;
 	}
@@ -86,26 +60,29 @@ export function toUrl(path: string): string {
 	if (path.startsWith('/')) {
 		path = path.substring(1);
 	}
-	return new URL(path, base).href;
+	const url = new URL(path, base);
+	if (!['https:', 'http:'].includes(url.protocol) || url.origin !== new URL(base).origin) {
+		throw new Error('Invalid API URL');
+	}
+	return url.href;
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit, verbose: boolean = false): Promise<T> {
 	try {
+		const revision = App.revision;
 		const response = await fetch(toUrl(path), {
+			cache: 'no-store',
+			signal: AbortSignal.timeout(15000),
 			...init,
 			headers: mergeHeaders(init?.headers, init?.body !== undefined),
 		});
 		if (verbose) {
 			debug(response);
 		}
-		const apiResponse = await toApiResponse<T>(response);
-		if (App.apiKeyInfo.value.authorized !== true) {
-			App.apiKeyInfo.value = {
-				...App.apiKeyInfo.value,
-				authorized: true,
-			};
-		}
-		return apiResponse;
+		if (revision !== App.revision) throw new Error('API settings changed');
+		const result = await toApiResponse<T>(response);
+		if (revision !== App.revision) throw new Error('API settings changed');
+		return result;
 	} catch (err) {
 		if (err instanceof Error) {
 			debug('Fetch Error:', err.message);
@@ -152,6 +129,13 @@ export async function apiPut<T>(
 	return await apiFetch<T>(path, requestInit, verbose);
 }
 
-export async function apiTest(): Promise<boolean> {
-	return true;
+export async function verifyCredentials(apiUrl: string, apiKey: string) {
+	const response = await fetch(toUrl(API_URL_APIKEY, apiUrl), {
+		headers: { Authorization: 'Bearer ' + apiKey, Accept: 'application/json' },
+		cache: 'no-store',
+		signal: AbortSignal.timeout(10000),
+	});
+	const { apiKeys } = await toApiResponse<ApiApiKeys>(response);
+	if (!Array.isArray(apiKeys)) throw new Error('Invalid API key list');
+	return apiKeys;
 }
