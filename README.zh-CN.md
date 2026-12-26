@@ -4,27 +4,27 @@
 
 **可自托管的 Headscale 管理台，支持简体中文和英文**
 
-[![已验证 Headscale v0.29.8](https://img.shields.io/badge/Headscale-v0.29.8-2563eb?style=flat-square)](https://github.com/juanfont/headscale/releases/tag/v0.29.8)
+[![已验证 Headscale v0.29.9](https://img.shields.io/badge/Headscale-v0.29.9-2563eb?style=flat-square)](https://github.com/juanfont/headscale/releases/tag/v0.29.9)
 [![SvelteKit 静态构建](https://img.shields.io/badge/SvelteKit-static-ff3e00?style=flat-square)](svelte.config.js)
 [![GPL v3 许可证](https://img.shields.io/badge/license-GPL--3.0-117864?style=flat-square)](LICENSE)
 
-[English](README.md) · **简体中文** · [网络拓扑](#网络拓扑) · [快速开始](#快速开始) · [部署](#部署) · [测试](#测试) · [反馈问题](https://github.com/tcpqueue/headscale-admin-i18n/issues)
+[English](README.md) · **简体中文** · [界面截图](docs/images) · [网络拓扑](#网络拓扑) · [快速开始](#快速开始) · [部署](#部署) · [测试](#测试) · [反馈问题](https://github.com/tcpqueue/headscale-admin-i18n/issues)
 
 </div>
 
 通过浏览器管理 [Headscale](https://github.com/juanfont/headscale) 用户、注册设备、审批子网路由，并在拓扑图上查看访问策略命中的设备和端口。管理台可以和 Headscale 共用域名，放在 `/admin/` 目录。浏览器直接调用 Headscale REST API，服务器只需要托管前端静态文件。
 
-![Headscale 控制中心、三台子网代理、六个通告子网和七台终端](docs/images/topology-zh.png)
+![Headscale 控制中心、三台子网代理、六个通告子网和七台终端](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/topology-zh.png)
 
 <details>
 <summary>查看仪表盘、节点、用户和路由审批</summary>
 
-![深色主题仪表盘，显示数据库连接、节点在线率和路由审批情况](docs/images/dashboard-zh.png)
-![节点列表显示 IP、归属、标签和最后活跃时间](docs/images/nodes-zh.png)
-![用户列表按节点在线情况筛选，标签预授权密钥单独管理](docs/images/users-zh.png)
+![深色主题仪表盘，显示数据库连接、节点在线率和路由审批情况](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/dashboard-zh.png)
+![节点列表显示 IP、归属、标签和最后活跃时间](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/nodes-zh.png)
+![用户列表按节点在线情况筛选，标签预授权密钥单独管理](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/users-zh.png)
 
-![三台示例子网路由器的路由审批界面](docs/images/routes-zh.png)
-![英文浅色主题仪表盘](docs/images/dashboard-en.png)
+![三台示例子网路由器的路由审批界面](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/routes-zh.png)
+![英文浅色主题仪表盘](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/dashboard-en.png)
 
 所有截图均使用虚构的网络数据。
 
@@ -42,7 +42,7 @@
 | 访问控制 | 编辑用户组、主机、标签归属、ACL 和 SSH 规则，保存前调用 Headscale 校验策略 |
 | 运维 | 检查数据库连接，筛选在线设备，导出 JSON 或 CSV，生成客户端接入命令 |
 
-**兼容范围**　本分支已在 [Headscale v0.29.8](https://github.com/juanfont/headscale/blob/v0.29.8/proto/headscale/v1/headscale.proto) 上通过测试。页面顶部显示的是前端适配的 API 版本。要确认服务端实际版本，请执行 `headscale version`。其他版本尚未验证。
+**兼容范围**　管理台 v1.0.0 已在 Headscale [v0.29.8](https://github.com/juanfont/headscale/releases/tag/v0.29.8) 和 [v0.29.9](https://github.com/juanfont/headscale/releases/tag/v0.29.9) 上通过接口测试。两个版本使用相同的[管理 API](https://github.com/juanfont/headscale/blob/v0.29.9/proto/headscale/v1/headscale.proto)。页面顶部的 `API v0.29.8` 表示构建时的适配版本。要查看服务端实际版本，请在服务器上运行 `headscale version`。
 
 ## 网络拓扑
 
@@ -50,11 +50,15 @@
 
 选择设备，点击 **查看此节点的访问路径**。箭头上标有策略匹配的服务，展开目标可查看选择器和规则编号。下图中，TCP 443 规则只覆盖 `10.42.0.0/16` 内的 `10.42.0.8`。此视图仅纳入已批准且仍在通告的路由。在其他地方修改策略后，点击 **重新读取策略** 获取新配置。
 
-![从示例工作站查看 ACL 与 Grants 匹配的目标、端口和规则](docs/images/policy-zh.png)
+![从示例工作站查看 ACL 与 Grants 匹配的目标、端口和规则](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/policy-zh.png)
 
 拓扑图以只读方式预览常见 ACL 与 IP Grants，支持用户、组、标签、主机别名、IPv4 和 IPv6 网段及常用自动组。带有 `via` 或设备状态限制的授权会跳过。此视图不评估 SSH、应用权限和客户端防火墙，也不展示实际点对点会话或 DERP 中继路径。没有匹配结果不能证明访问被拒绝，调整权限前请核对 [Headscale 策略文档](https://headscale.net/stable/ref/policy/)。
 
 ## 快速开始
+
+使用默认路径 `/admin/` 时，可以直接下载 [v1.0.0 部署包和校验文件](https://github.com/tcpqueue/headscale-admin-i18n/releases/tag/v1.0.0)。将压缩包中的 `admin/` 放到网站根目录，按[部署说明](#部署)配置路由回退，然后从第 2 步开始。
+
+### 从源码构建
 
 构建机需要 Git、Node.js 22 和 npm。请先准备可通过 HTTPS 访问的 Headscale 服务。以下命令适用于 Linux、WSL 等 POSIX Shell 环境。
 
@@ -107,7 +111,7 @@ location ^~ /admin/ {
 
 先在独立目录完成构建，将旧版 `admin/` 完整备份到网站根目录之外。整体切换目录，避免混用不同版本的 HTML 和 JavaScript。上线后验证首页、节点详情页直接刷新和登录后的节点列表。出现异常可切回旧目录。前端回滚不会撤销已通过 API 写入的更改。
 
-仓库中保留的旧版 Compose 示例、Windows 打包脚本和 Docker 发布工作流仍指向上游镜像。部署本分支请使用上面的源码构建流程。
+仓库中保留的旧版 Compose 示例、Windows 打包脚本和 Docker 发布工作流仍指向上游镜像。部署本分支请使用上面的发布包或源码构建流程。
 
 ## 密钥和策略
 
@@ -137,7 +141,7 @@ npm test -- --run
 npx playwright install chromium --only-shell
 npm run test:browser
 
-# Linux 环境下使用官方 v0.29.8 可执行文件
+# Linux 环境下使用官方 v0.29.8 或 v0.29.9 可执行文件
 HEADSCALE_BIN=/absolute/path/to/headscale npm test -- --run
 ```
 

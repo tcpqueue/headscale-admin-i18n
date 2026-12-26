@@ -80,7 +80,7 @@ describe('remembered credentials', () => {
 	});
 });
 
-describe('v0.29.8 API', () => {
+describe('Headscale API', () => {
 	afterEach(() => vi.unstubAllGlobals());
 	it('accepts a registration link or auth ID', () => {
 		const id = 'hskey-authreq-' + 'a'.repeat(24);

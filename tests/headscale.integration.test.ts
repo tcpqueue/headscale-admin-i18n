@@ -21,12 +21,14 @@ async function availablePort() {
 
 // Never point these mutation tests at an existing server. Start a disposable
 // process, database, socket, keys and DERP map, all isolated from the host.
-describe.skipIf(!process.env.HEADSCALE_BIN)('Headscale v0.29.8 integration', () => {
+describe.skipIf(!process.env.HEADSCALE_BIN)('Headscale API integration', () => {
 	let dir: string;
 	let service: ChildProcess;
 	beforeAll(async () => {
 		const bin = resolve(process.env.HEADSCALE_BIN!);
 		dir = mkdtempSync(resolve('.headscale-test-'));
+		const version = execFileSync(bin, ['version'], { cwd: dir, encoding: 'utf8' });
+		console.info('Testing', version.split('\n')[0].trim());
 		const config = join(dir, 'config.yaml');
 		const [http, metrics, grpc] = await Promise.all([
 			availablePort(),

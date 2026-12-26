@@ -4,27 +4,27 @@
 
 **A self-hosted Headscale dashboard in English and Simplified Chinese**
 
-[![Tested with Headscale v0.29.8](https://img.shields.io/badge/Headscale-v0.29.8-2563eb?style=flat-square)](https://github.com/juanfont/headscale/releases/tag/v0.29.8)
+[![Tested with Headscale v0.29.9](https://img.shields.io/badge/Headscale-v0.29.9-2563eb?style=flat-square)](https://github.com/juanfont/headscale/releases/tag/v0.29.9)
 [![Static SvelteKit build](https://img.shields.io/badge/SvelteKit-static-ff3e00?style=flat-square)](svelte.config.js)
 [![License GPL v3](https://img.shields.io/badge/license-GPL--3.0-117864?style=flat-square)](LICENSE)
 
-**English** · [简体中文](README.zh-CN.md) · [Topology](#network-topology) · [Quick start](#quick-start) · [Deployment](#deployment) · [Tests](#tests) · [Report a bug](https://github.com/tcpqueue/headscale-admin-i18n/issues)
+**English** · [简体中文](README.zh-CN.md) · [Screenshots](docs/images) · [Topology](#network-topology) · [Quick start](#quick-start) · [Deployment](#deployment) · [Tests](#tests) · [Report a bug](https://github.com/tcpqueue/headscale-admin-i18n/issues)
 
 </div>
 
 Map devices, trace ACLs, manage users, approve subnet routes and validate access policies on your own [Headscale](https://github.com/juanfont/headscale) server. Serve the dashboard under `/admin/` alongside Headscale. The browser calls the REST API directly, so hosting the UI requires only a static web server.
 
-![Headscale control plane, three subnet routers, six advertised subnets and seven clients](docs/images/topology-en.png)
+![Headscale control plane, three subnet routers, six advertised subnets and seven clients](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/topology-en.png)
 
 <details>
 <summary>Dashboard, devices, users and route approvals</summary>
 
-![Dashboard with health, node availability and route approvals](docs/images/dashboard-en.png)
-![Node inventory with owner, address, tags and last activity](docs/images/nodes-en.png)
-![Users with online node counts and separate tag-only keys](docs/images/users-en.png)
+![Dashboard with health, node availability and route approvals](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/dashboard-en.png)
+![Node inventory with owner, address, tags and last activity](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/nodes-en.png)
+![Users with online node counts and separate tag-only keys](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/users-en.png)
 
-![Route approvals for three example subnet routers](docs/images/routes-en.png)
-![Simplified Chinese dashboard in dark mode](docs/images/dashboard-zh.png)
+![Route approvals for three example subnet routers](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/routes-en.png)
+![Simplified Chinese dashboard in dark mode](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/dashboard-zh.png)
 
 All screenshots use synthetic network data.
 
@@ -42,7 +42,7 @@ All screenshots use synthetic network data.
 | Access control | Edit groups, hosts, tag owners, ACLs and SSH rules. Validate changes with Headscale before saving them. |
 | Operations | Check database connectivity, filter online devices, export JSON or CSV, and prepare client enrollment commands. |
 
-**Compatibility.** This fork is tested against [Headscale v0.29.8](https://github.com/juanfont/headscale/blob/v0.29.8/proto/headscale/v1/headscale.proto). The header shows the API target compiled into the UI. Check the actual server with `headscale version`. Other versions have not been verified for this build.
+**Compatibility.** The v1.0.0 dashboard passed integration tests with Headscale [v0.29.8](https://github.com/juanfont/headscale/releases/tag/v0.29.8) and [v0.29.9](https://github.com/juanfont/headscale/releases/tag/v0.29.9). Both use the same [management API](https://github.com/juanfont/headscale/blob/v0.29.9/proto/headscale/v1/headscale.proto). The `API v0.29.8` label in the header shows the build target. Run `headscale version` on the server to check its installed version.
 
 ## Network topology
 
@@ -50,11 +50,15 @@ Open **Topology → Network**. Search by device, owner, tag, IP address or prefi
 
 Select a device and choose **Show ACL paths**. Each arrow shows the services matched by the saved policy. Expand a destination to inspect the selector and the rule number. In the example, access to `10.42.0.8` on TCP 443 covers just one host inside `10.42.0.0/16`. Only approved, advertised routes appear in this view. Use **Reload policy** after an external change.
 
-![Outbound ACL and grant matches for one example workstation](docs/images/policy-en.png)
+![Outbound ACL and grant matches for one example workstation](https://cdn.jsdelivr.net/gh/tcpqueue/headscale-admin-i18n@v1.0.0/docs/images/policy-en.png)
 
 This read-only preview matches common ACLs and IP grants against the current inventory. It supports users, groups, tags, host aliases, IPv4 and IPv6 prefixes and common autogroups. It skips grants with `via` or posture constraints. SSH, app permissions, client firewalls, actual peer sessions and DERP paths are outside its scope. Missing matches cannot establish denial. Check the [Headscale policy reference](https://headscale.net/stable/ref/policy/) before making access decisions.
 
 ## Quick start
+
+For the default `/admin/` path, download the [v1.0.0 web ZIP and checksum](https://github.com/tcpqueue/headscale-admin-i18n/releases/tag/v1.0.0). Copy the extracted `admin/` directory into the web root, configure [route fallback](#deployment) and continue with step 2 below.
+
+### Build from source
 
 You need Git, Node.js 22 and npm on the build machine, plus an existing Headscale installation with an HTTPS endpoint. Run the following in a POSIX shell.
 
@@ -107,7 +111,7 @@ Test the configuration with `nginx -t` before reloading it. For a separate API o
 
 Build into a new directory. Retain the previous complete `admin/` directory outside the document root, then switch directories together so the HTML and JavaScript match. Check the entry point, reload a node detail URL and verify the signed-in node list. Restore the previous directory if these checks fail. A frontend rollback cannot undo API writes.
 
-The older Compose example, Windows packaging scripts and Docker publishing workflow reference upstream images. Use the source build above to deploy this fork.
+The older Compose example, Windows packaging scripts and Docker publishing workflow reference upstream images. Use the release ZIP or build from source to deploy this fork.
 
 ## Credentials and policies
 
@@ -137,7 +141,7 @@ npm test -- --run
 npx playwright install chromium --only-shell
 npm run test:browser
 
-# Linux, using the official v0.29.8 binary
+# Linux, using the official v0.29.8 or v0.29.9 binary
 HEADSCALE_BIN=/absolute/path/to/headscale npm test -- --run
 ```
 
